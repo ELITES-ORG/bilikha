@@ -152,7 +152,7 @@ describe('link-preview cards, through the real app (ADR 0056)', () => {
 });
 
 describe('link-preview card contents', () => {
-  const site = 'https://bilikha.vercel.app';
+  const site = 'https://bilikha.example';
 
   const profile: PublicProfileDetail = {
     slug: 'juan',
@@ -255,9 +255,9 @@ describe('link-preview helpers', () => {
     );
   });
 
-  it('points each deployment at its own site', () => {
-    expect(siteOrigin('production')).toBe('https://bilikha.vercel.app');
-    expect(siteOrigin('main')).toBe('https://bilikha-staging.vercel.app');
+  it('points each deployment at its own address, as Render names it', () => {
+    expect(siteOrigin('https://bilikha-app.onrender.com')).toBe('https://bilikha-app.onrender.com');
+    expect(siteOrigin('https://bilikha-app.onrender.com/')).toBe('https://bilikha-app.onrender.com');
     expect(siteOrigin(undefined)).toBe('http://localhost:5173');
   });
 });

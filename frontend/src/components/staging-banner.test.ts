@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
  * Source checks, in the style of site-layout.test.ts. The regressions worth
  * catching: the pinned banners moving inside a layout route, where some pages
  * would lose them; the staging banner deciding by anything other than the
- * hostname rule that keeps it off production; and a new sticky bar or
+ * branch rule that keeps it off production; and a new sticky bar or
  * full-height screen that ignores the banners' height, so they cover it or
  * make it scroll.
  *
@@ -61,8 +61,8 @@ describe('the pinned banners', () => {
 
 describe('the staging banner', () => {
 
-  it('is hidden by the production hostname rule and nothing else', () => {
-    expect(bannerSource).toContain('if (isProductionHost(window.location.hostname)) return null;');
+  it('is hidden by the production branch rule and nothing else', () => {
+    expect(bannerSource).toContain("if (DEPLOYMENT === 'production') return null;");
     expect(bannerSource).not.toMatch(/import\.meta\.env/);
   });
 

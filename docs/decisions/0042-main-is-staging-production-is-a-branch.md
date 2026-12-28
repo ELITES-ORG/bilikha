@@ -6,6 +6,10 @@
   [0040](./0040-a-deploy-must-not-break-an-open-tab.md) ·
   [plan 0039](../plans/0039-staging-and-production.md)
 
+> **Amended by [0062](./0062-everything-runs-on-render-one-service-per-environment.md).** The
+> branches and the release are unchanged. Vercel is gone: each environment is one
+> Render service, and the branch, not the hostname, names the environment.
+
 ## Context
 
 Until now there was one environment. Every push to `main` went straight to the

@@ -8,7 +8,7 @@ import {
   Scope,
   type ErrorEvent,
 } from '@sentry/browser';
-import type { DeploymentEnvironment } from '@/lib/site-host';
+import type { DeploymentEnvironment } from '@/lib/deployment';
 import type { ErrorReport } from '@/lib/error-reporting';
 
 /**
@@ -106,20 +106,20 @@ export function scrubEvent(event: ErrorEvent, userAgent: string): ErrorEvent {
 }
 
 /**
- * The Sentry organisation `frontend/vercel.json` forwards `/e/:project` to.
- * Kept equal to that rewrite by a test.
+ * The Sentry organisation the server forwards `/e/:project` to. Kept equal to
+ * its copy in `backend/src/modules/site/site.ts` by a test.
  */
 export const TUNNEL_HOST = 'o4512218682359808.ingest.us.sentry.io';
 
 /**
  * Where reports are posted. Brave, uBlock Origin and most ad-blockers block
  * requests to `sentry.io` outright, so on a deployment reports go to this
- * site's own `/e/<project>`, which Vercel forwards to Sentry (ADR 0053). The
+ * site's own `/e/<project>`, which the server forwards to Sentry (ADR 0053). The
  * DSN travels inside the report, which is what Sentry authenticates.
  *
- * Direct to Sentry instead — undefined — in the two cases the rewrite cannot
- * serve: locally, where there is no Vercel, and a DSN from another Sentry
- * organisation, which the rewrite would forward to the wrong one.
+ * Direct to Sentry instead — undefined — in the two cases that cannot work:
+ * locally, where Vite serves the page, and a DSN from another Sentry
+ * organisation, which the server would forward to the wrong one.
  */
 export function tunnelFor(dsn: string, environment: DeploymentEnvironment): string | undefined {
   if (environment === 'local') return undefined;

@@ -47,13 +47,13 @@ jobs:
             exit 0
           fi
 
-          echo "::error::production is at ${RELEASED:0:7}, which is not on main, so it was never audited. Roll back in Vercel; the run summary has the recovery steps."
+          echo "::error::production is at ${RELEASED:0:7}, which is not on main, so it was never audited. Roll back in Render; the run summary has the recovery steps."
           {
             echo "### Production is not on main"
             echo ""
             echo "\`production\` was moved to \`${RELEASED:0:7}\`, a commit that \`main\` does not contain — so it never went through \`pr-audit\` or review."
             echo ""
-            echo "1. Vercel → \`bilikha\` → Deployments → the previous deployment → **Promote to Production**."
+            echo "1. Render waits for this check, so it should not have deployed. If it did: Render → Bilikha → Production → \`bilikha-app\` → Events → the previous deploy → **Rollback**."
             echo "2. Merge the branch holding \`${RELEASED:0:7}\` into \`main\` through a pull request, with a **merge commit** — not squash or rebase, which would leave this exact commit off \`main\`. If the change should not ship, revert it on \`main\` afterwards."
             echo "3. Release from main: \`git push origin origin/main:production\`. \`production\` only moves forward, so this works only once \`main\` contains \`${RELEASED:0:7}\`."
           } >> "$GITHUB_STEP_SUMMARY"

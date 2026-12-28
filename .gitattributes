@@ -1,6 +1,6 @@
 # Normalise line endings.
 #
-# Development happens on Windows; Render and Vercel build on Linux. Without
+# Development happens on Windows; Render builds on Linux. Without
 # this, every file committed from Windows shows as fully rewritten in a diff
 # made on another platform, and code review becomes unusable.
 #

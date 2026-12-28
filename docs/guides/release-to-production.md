@@ -16,11 +16,11 @@ feature branch → pull request into main → main (= staging) → production
 1. A feature branch becomes a pull request into `main`. CI and `pr-audit` must
    pass, and reyxdz approves and merges — see
    [Open a pull request](./open-a-pull-request.md).
-2. Merging deploys **staging** automatically: Vercel `bilikha-staging` and
-   Render `bilikha`, with migrations run against the staging database.
-3. **Releasing** moves `production` to the commit `main` is on. Vercel `bilikha`
-   and Render `bilikha-production` deploy it, with migrations run against the
-   production database.
+2. Merging deploys **staging** automatically: Render `bilikha-staging`, with
+   migrations run against the staging database.
+3. **Releasing** moves `production` to the commit `main` is on. Render
+   `bilikha-app` waits for CI and the release guard to pass, then deploys it,
+   with migrations run against the production database.
 
 Releases do not have to follow every merge. Several pull requests can collect
 on `main`; a release ships **everything on `main` up to that point** — never a
@@ -44,7 +44,7 @@ to release.
 
 ### 2. Check it on staging
 
-Open <https://bilikha-staging.vercel.app> and use what changed. Staging runs the
+Open <https://bilikha-staging.onrender.com> and use what changed. Staging runs the
 same code against its own database; if it is wrong there, it will be wrong in
 production.
 
@@ -58,18 +58,15 @@ commit CI has already passed, so the release would be refused anyway.
 
 Read the **Rollout** section of each pull request being released:
 
-- **A new environment variable** must be set on Render `bilikha-production`
+- **A new environment variable** must be set on Render `bilikha-app`
   *before* releasing. A required variable that is missing stops the API at
   boot. ([Environment variables](../reference/environment.md).)
 - **A migration** runs automatically during Render's build, against production
   data, the moment the release deploys. It was audited as safe on live data and
   has already run on staging — confirm staging is healthy after it.
 - **A one-off script** — note when it has to run relative to the release.
-- **A change to the host itself** must be made *before* releasing. Plan 0053
-  Phase 5 (ID verification for new accounts) needs `bilikha-production` on an
-  always-on instance (Render Starter): the hourly pass that deletes ID photos
-  runs inside the API, and a sleeping free instance runs it late. Until
-  production is on one, a `main` that contains Phase 5 is not released.
+- **A change to the host itself** must be made *before* releasing. A change to
+  `render.yaml` applies as soon as it is merged, to production too.
 
 ---
 
@@ -114,37 +111,33 @@ used. The last line is the release: `production` moved forward.
 1. **Release guard** — the newest run at
    <https://github.com/ELITES-ORG/bilikha/actions/workflows/release-guard.yml>
    is green: the released commit is on `main`.
-2. **Frontend** — Vercel → project `bilikha` → **Deployments**: a new
-   *Production* deployment on the released commit, **Ready**.
-3. **API** — only if the release changed `backend/`: Render → workspace
-   **Bilikha** → `bilikha-production` → **Events**: a new deploy, **Live**.
-   Render skips the build when nothing under `backend/` changed.
-4. **The site** — <https://bilikha.vercel.app> loads, and what you checked on
+2. **The deploy** — Render → workspace **Elite Sys** → project **Bilikha** →
+   **Production** → `bilikha-app` → **Events**: a new deploy on the released
+   commit, **Live**. It starts once the checks pass. Render skips it when
+   nothing under `backend/` or `frontend/` changed.
+3. **The site** — <https://bilikha-app.onrender.com> loads, and what you checked on
    staging works here too.
 
 The API's health, from a terminal:
 
 ```bash
-curl -s https://bilikha.vercel.app/api/v1/health/ready
+curl -s -A bilikha https://bilikha-app.onrender.com/api/v1/health/ready
 # {"status":"ready","database":"connected"}
 ```
 
-On the free instance the first request after idle can take a minute; that is a
+`-A` is needed: Render turns curl's own name away. On the free instance the first request after idle can take a minute; that is a
 cold start, not a failed release.
 
 ---
 
 ## Rolling back
 
-**Frontend** — Vercel → project `bilikha` → **Deployments** → the previous
-production deployment → **"…"** → **Promote to Production**. Takes effect in
-about a minute.
+Render → workspace **Elite Sys** → project **Bilikha** → **Production** →
+`bilikha-app` → **Events** → the previous deploy → **Rollback**. The website and
+the API go back together.
 
-**API** — Render → workspace **Bilikha** → `bilikha-production` → **Deploys**
-(or Events) → the previous deploy → **Rollback**.
-
-**Database — there is no rollback.** A migration that ran stays run; rolling the
-API back puts old code on the new schema. That is why every migration must be
+**Database — there is no rollback.** A migration that ran stays run; rolling
+back puts old code on the new schema. That is why every migration must be
 safe for the code before it as well as after it — see
 [Open a pull request](./open-a-pull-request.md#database-changes). If a
 migration itself is wrong, fix forward with a new one.
@@ -162,7 +155,8 @@ commit is not on `main` — it was never audited. The release command above
 cannot cause this; only pushing a different ref can. The run's summary repeats
 these steps:
 
-1. Roll the frontend (and the API, if it deployed) back, as above.
+1. Render waits for the guard, so it should not have deployed. If it did, roll
+   back as above.
 2. Merge the branch holding that commit into `main` through a pull request,
    with a **merge commit** — not squash or rebase, which would leave that exact
    commit off `main`. If the change should not ship, revert it on `main`
@@ -193,5 +187,5 @@ Why a push and not a pull request, and what else was considered:
 
 Saying **"release"** to Claude Code in this repository runs the checks above
 for you: what will ship, CI on `main`, the push, then the release guard, the
-Vercel build and the site's health. Checking the change on staging (step 2) is
+Render deploy and the site's health. Checking the change on staging (step 2) is
 still yours.

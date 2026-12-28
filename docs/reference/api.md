@@ -958,7 +958,7 @@ power. `409` if another hand-over got there first.
 ## Link previews (crawlers)
 
 Public, no session. They answer **HTML, not JSON**: the `<head>` a
-link-preview crawler reads, and a single link in the body. `frontend/vercel.json`
+link-preview crawler reads, and a single link in the body. `backend/src/modules/site/`
 sends crawlers here by `User-Agent`; people never reach them
 ([ADR 0056](../decisions/0056-link-previews-come-from-a-crawler-only-html-endpoint.md)).
 

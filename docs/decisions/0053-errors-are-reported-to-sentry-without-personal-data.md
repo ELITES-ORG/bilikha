@@ -8,6 +8,10 @@
   [constraint 7](../explanation/constraints.md) (a public registry of named individuals) ·
   [issue #20](https://github.com/ELITES-ORG/bilikha/issues/20)
 
+> **Amended by [0062](./0062-everything-runs-on-render-one-service-per-environment.md).** The
+> server forwards `/e` to Sentry, not Vercel, and the branch, not the hostname,
+> names the environment.
+
 ## Context
 
 Nothing reported the errors people hit. A white screen on a phone in Naval, or

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { isReportable, isReportableUncaught, routePattern } from './error-reporting';
 import { ApiError } from './api-client';
 import { redactText, scrubEvent, TUNNEL_HOST, tunnelFor } from './error-reporting-client';
-import vercelJson from '../../vercel.json?raw';
+import siteSource from '../../../backend/src/modules/site/site.ts?raw';
 
 describe('routePattern', () => {
   it('keeps the words of a route', () => {
@@ -93,7 +93,7 @@ describe('scrubEvent', () => {
       tags: { route: '/creatives/:param' },
       user: { ip_address: '203.0.113.9' },
       request: {
-        url: 'https://bilikha.vercel.app/directory?q=juan',
+        url: 'https://bilikha.example/directory?q=juan',
         headers: { Referer: 'https://facebook.com/?fbclid=x', Cookie: 'bilikha.sid=s' },
       },
       breadcrumbs: [{ category: 'ui.input', message: 'typed 09171234567' }],
@@ -125,32 +125,18 @@ describe('tunnelFor', () => {
     expect(tunnelFor(DSN, 'production')).toBe('/e/4512218697826304');
   });
 
-  it('goes direct locally, where there is no Vercel rewrite', () => {
+  it('goes direct locally, where Vite serves the page', () => {
     expect(tunnelFor(DSN, 'local')).toBeUndefined();
   });
 
-  it('goes direct for a DSN the rewrite would forward to the wrong organisation', () => {
+  it('goes direct for a DSN the server would forward to the wrong organisation', () => {
     expect(tunnelFor('https://abc123@o1.ingest.us.sentry.io/42', 'production')).toBeUndefined();
     expect(tunnelFor('not a url', 'production')).toBeUndefined();
   });
 });
 
-describe('the /e rewrite in vercel.json', () => {
-  const rewrites = (JSON.parse(vercelJson) as { rewrites: { source: string; destination: string }[] })
-    .rewrites;
-  const tunnel = rewrites.findIndex((rule) => rule.source.startsWith('/e/'));
-  const spaFallback = rewrites.findIndex((rule) => rule.destination === '/index.html');
-
+describe('the /e route on the server', () => {
   it('forwards to the organisation tunnelFor assumes', () => {
-    expect(tunnel).toBeGreaterThanOrEqual(0);
-    expect(new URL(rewrites[tunnel]!.destination.replace(':project', '1')).hostname).toBe(TUNNEL_HOST);
-  });
-
-  it('accepts only a numeric project, so it cannot be pointed anywhere else', () => {
-    expect(rewrites[tunnel]!.source).toBe(String.raw`/e/:project(\d+)`);
-  });
-
-  it('comes before the SPA fallback, which would otherwise answer with index.html', () => {
-    expect(tunnel).toBeLessThan(spaFallback);
+    expect(siteSource).toContain(`TUNNEL_HOST = '${TUNNEL_HOST}'`);
   });
 });

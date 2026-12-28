@@ -26,6 +26,12 @@ export const envSchema = z
       .default('http://localhost:5173')
       .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),
 
+    // How many proxies sit between the visitor and this process. Rate limits read
+    // the visitor's address by it: too low and everyone shares one limit, too
+    // high and anyone can forge an address. Measured, not guessed: see
+    // docs/reference/deployments.md.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
+
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
     SESSION_SECRET: z.string().trim().min(32, 'SESSION_SECRET must be at least 32 characters'),
@@ -103,6 +109,8 @@ export const envSchema = z
     // a hand-typed SENTRY_ENVIRONMENT could. Absent everywhere but Render.
     RENDER_GIT_BRANCH: z.string().trim().optional(),
     RENDER_GIT_COMMIT: z.string().trim().optional(),
+    // This service's own https://….onrender.com address.
+    RENDER_EXTERNAL_URL: z.string().trim().url().optional(),
   })
   .refine((value) => value.SUPABASE_ID_BUCKET.toLowerCase() !== value.SUPABASE_STORAGE_BUCKET.toLowerCase(), {
     path: ['SUPABASE_ID_BUCKET'],

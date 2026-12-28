@@ -5,6 +5,9 @@
 - **Resolves:** the debt [ADR 0002](./0002-pern-with-client-rendered-spa.md)
   recorded as a launch blocker · issue #18
 
+> **Amended by [0062](./0062-everything-runs-on-render-one-service-per-environment.md).** The
+> server routes crawlers, not `vercel.json`, and Render names the site's address.
+
 ## Context
 
 Sharing is how Bilikha is found ([constraints §4](../explanation/constraints.md)):

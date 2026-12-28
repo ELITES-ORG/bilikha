@@ -26,12 +26,15 @@ name: Keep the API awake
 # PHT is UTC+8 with no daylight saving, so 06:00–22:50 PHT is 22:00–14:50 UTC,
 # which wraps midnight and therefore needs two entries.
 #
-# STAGING IS PINGED ONCE A DAY, NOT KEPT AWAKE. Its Render service lives in a
-# different workspace, so it has its own 750 hours — but nobody is waiting on
-# staging, so the minute-long cold start costs nothing. The single daily
+# STAGING IS PINGED ONCE A DAY, NOT KEPT AWAKE. It shares production's 750
+# hours (ADR 0062), and nobody is waiting on staging, so the minute-long cold
+# start costs nothing. The single daily
 # request exists for the database, not the API: Supabase pauses a free project
 # after about seven idle days, and the readiness check puts a query through.
 # See ADR 0042.
+#
+# EACH WAKE ALSO DELETES ID PHOTOS THAT ARE DUE. That pass runs a minute after
+# the server starts, so on a free instance this is what keeps it close to time.
 
 on:
   schedule:
@@ -62,14 +65,15 @@ jobs:
           TARGET: ${{ (github.event.schedule == '5 1 * * *' || inputs.environment == 'staging') && 'staging' || 'production' }}
         run: |
           case "$TARGET" in
-            staging) url=https://bilikha.onrender.com ;;
-            *) url=https://bilikha-production.onrender.com ;;
+            staging) url=https://bilikha-staging.onrender.com ;;
+            *) url=https://bilikha-app.onrender.com ;;
           esac
 
           # --max-time 90 because a cold start is about a minute: the request
           # that does the waking is the slow one, and giving up on it would
           # leave the service asleep for the next ten minutes.
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 90 \
+          # -A because Render's edge turns curl's own user agent away with a 429.
+          code=$(curl -sS -A 'bilikha-keep-awake' -o /dev/null -w '%{http_code}' --max-time 90 \
             "$url/api/v1/health/ready" || echo 000)
 
           echo "$TARGET readiness returned $code"

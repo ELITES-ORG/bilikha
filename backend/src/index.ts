@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { env, isProduction } from './config/env.js';
 import { initErrorReporting, reportCrash } from './lib/error-reporting.js';
 import { logger } from './lib/logger.js';
 import {
@@ -11,12 +11,14 @@ import {
 import { idHashReady } from './modules/verification/id-number.js';
 import { startIdRetention } from './modules/verification/retention.js';
 import { startMessageExpiry } from './modules/conversations/message-expiry.js';
+import { builtSiteDir } from './modules/site/site.js';
 import { closeDatabase } from './db/index.js';
 
 // Before anything takes a request, so the first failure is not the one missed.
 const reportingAs = initErrorReporting();
 
-const app = createApp();
+const siteDir = builtSiteDir();
+const app = createApp({ siteDir });
 
 const server = app.listen(env.PORT, () => {
   logger.info(`Bilikha API listening on http://localhost:${env.PORT} [${env.NODE_ENV}]`);
@@ -25,6 +27,10 @@ const server = app.listen(env.PORT, () => {
       ? `Error reporting is on, as ${reportingAs}`
       : 'SENTRY_DSN is not set — errors are logged here and reported nowhere else.',
   );
+
+  if (!siteDir && isProduction) {
+    logger.error('frontend/dist is missing — only the API is served, and every page answers 404.');
+  }
 
   // Loud, because the symptom otherwise is "images silently do nothing".
   if (!isStorageConfigured()) {

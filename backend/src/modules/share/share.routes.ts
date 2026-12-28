@@ -13,8 +13,8 @@ import {
 } from './share.service.js';
 
 /**
- * Link-preview HTML for crawlers (ADR 0056). Only `frontend/vercel.json`'s
- * user-agent rewrites send traffic here; a person never sees these pages.
+ * Link-preview HTML for crawlers (ADR 0056). `modules/site` sends a crawler
+ * here by its user agent; a person never sees these pages.
  *
  * A preview must never fail outright — a broken card is worse than a plain
  * one — so anything that goes wrong answers with the generic Bilikha card,
