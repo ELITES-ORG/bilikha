@@ -1,43 +1,54 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Clock3, CircleAlert, FilePenLine } from 'lucide-react';
 import { useCurrentUser } from './api';
-import { isBrowseOnly } from '@/features/verification/status';
+import { accountNotice } from '@/features/verification/notices';
+import { readVerifiedSeen } from '@/features/verification/status';
 import { Badge, Container } from '@/components/ui';
 
+/** Where a creative acts on a rejection, so where its reason is always shown. */
+const PROFILE_EDITOR_PATH = '/account/profile';
+
+/**
+ * Where an account's creative profile stands. Silent whenever the pinned
+ * verification banner has something more urgent to say: `accountNotice` picks
+ * one notice for both.
+ */
 export function RegistrationStatusBanner() {
   const { data: user } = useCurrentUser();
+  const { pathname } = useLocation();
+  const notice = accountNotice(user, readVerifiedSeen());
 
-  // While the ID waits, the pinned verification banner speaks instead: "everything
-  // else works" below would be false for an account that can only browse.
-  if (isBrowseOnly(user)) return null;
-
-  if (!user || user.profileStatus === 'published' || !user.profileStatus) {
-    return null;
-  }
-
-  if (user.profileStatus === 'pending_review') {
+  if (notice === 'profile_review') {
     return (
       <Banner
         tone="warning"
         icon={<Clock3 className="size-4" aria-hidden="true" />}
         label="Under review"
-        message="Your creative profile is being reviewed, so it is not in the directory yet. Everything else works — you can browse, post work and message people."
+        message="Your creative profile is being reviewed."
       />
     );
   }
 
-  if (user.profileStatus === 'suspended' && user.rejectionReason) {
+  if (notice === 'profile_declined' && user?.rejectionReason) {
     return (
       <Banner
         tone="danger"
         icon={<CircleAlert className="size-4" aria-hidden="true" />}
         label="Not approved"
-        message={`Your creative profile was not approved. ${user.rejectionReason}`}
+        message={
+          <>
+            Your creative profile was not approved.{' '}
+            {/* A long reason would fill a phone's screen on every page. */}
+            <span className={pathname === PROFILE_EDITOR_PATH ? undefined : 'max-sm:hidden'}>
+              {user.rejectionReason}
+            </span>
+          </>
+        }
         action={
           // Straight to the editor, not the hub: the label promises editing,
           // and /account stopped carrying a form when it became a hub.
-          <Link to="/account/profile" className="link-underline font-medium">
+          <Link to={PROFILE_EDITOR_PATH} className="u-tap link-underline font-medium">
             Edit and resubmit
           </Link>
         }
@@ -45,7 +56,7 @@ export function RegistrationStatusBanner() {
     );
   }
 
-  if (user.profileStatus === 'draft') {
+  if (notice === 'profile_draft') {
     return (
       <Banner
         tone="neutral"
@@ -56,7 +67,7 @@ export function RegistrationStatusBanner() {
     );
   }
 
-  if (user.profileStatus === 'suspended') {
+  if (notice === 'profile_declined') {
     return (
       <Banner
         tone="danger"
@@ -66,7 +77,7 @@ export function RegistrationStatusBanner() {
         action={
           // Straight to the editor, not the hub: the label promises editing,
           // and /account stopped carrying a form when it became a hub.
-          <Link to="/account/profile" className="link-underline font-medium">
+          <Link to={PROFILE_EDITOR_PATH} className="u-tap link-underline font-medium">
             Edit and resubmit
           </Link>
         }
@@ -87,7 +98,7 @@ function Banner({
   tone: 'warning' | 'danger' | 'neutral';
   icon: ReactNode;
   label: string;
-  message: string;
+  message: ReactNode;
   action?: ReactNode;
 }) {
   const surfaces = {
@@ -98,14 +109,15 @@ function Banner({
 
   return (
     <div className={`border-b ${surfaces[tone]}`}>
-      <Container width="wide" className="flex items-start gap-3 py-3">
-        <Badge tone={tone} icon={icon}>
+      {/* One line on a phone: the icon stands in for the badge there. */}
+      <Container width="wide" className="flex items-center gap-2 py-2 sm:gap-3">
+        <span className="shrink-0 sm:hidden">{icon}</span>
+        <Badge tone={tone} icon={icon} className="max-sm:hidden">
           {label}
         </Badge>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-pretty">{message}</p>
-          {action && <p className="mt-1 text-sm">{action}</p>}
-        </div>
+        <p className="min-w-0 flex-1 text-xs text-pretty sm:text-sm">
+          {message} {action}
+        </p>
       </Container>
     </div>
   );

@@ -5,6 +5,13 @@ import { ID_STEP_PATH, needsIdStep } from '@/features/verification/status';
 export const CHANGE_PASSWORD_PATH = '/change-password';
 
 /**
+ * Signed-in pages that open without an ID, so a person can sign out and change
+ * their password whatever their ID is waiting for (issue #131). Exact paths:
+ * the rest of /account edits things the server refuses until then.
+ */
+const OPEN_WITHOUT_ID = new Set([ID_STEP_PATH, '/account', '/account/security']);
+
+/**
  * Where a signed-in page must send this account first, or null to render it.
  *
  * Two flows can each claim the whole app — a forced password change (ADR 0051)
@@ -24,7 +31,7 @@ export function guardRedirect(
   if (user.mustChangePassword) {
     return pathname === CHANGE_PASSWORD_PATH ? null : CHANGE_PASSWORD_PATH;
   }
-  if (!isPlaceholderData && needsIdStep(user) && pathname !== ID_STEP_PATH) {
+  if (!isPlaceholderData && needsIdStep(user) && !OPEN_WITHOUT_ID.has(pathname.replace(/\/+$/, ''))) {
     return ID_STEP_PATH;
   }
   return null;

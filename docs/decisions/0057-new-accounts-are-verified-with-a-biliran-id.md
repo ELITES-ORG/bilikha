@@ -145,3 +145,7 @@ start when the decision is made, which is when the person is told; decisions
 can be reversed, and appealed, within the 7 days; `CONSENT_VERSION` is bumped
 with the privacy notice's ID section. **Accepted by reyxdz (2026-10-11),**
 with a repeated ID recognised by a keyed hash of its number (point 7).
+
+**Decided by reyxdz (2026-12-28):** Account and Security open before an ID is
+sent, so a person can sign out and change their password. The other signed-in
+pages still lead to the ID step.
