@@ -32,10 +32,12 @@ function blankState(): ComposerState {
 }
 
 function stateFrom(previous: Agreement): ComposerState {
+  const today = todayAsDateInput();
   return {
     packageTitle: previous.packageTitle,
     notes: previous.notes ?? '',
-    startDate: previous.startDate,
+    // The day may have passed while the terms were being discussed.
+    startDate: previous.startDate < today ? today : previous.startDate,
     durationDays: String(previous.durationDays),
     lines: previous.lineItems.map((item, index) => ({
       key: index,
@@ -168,6 +170,10 @@ export function AgreementComposer({
       setFieldErrors({ startDate: 'Say when the work starts' });
       return;
     }
+    if (form.startDate < todayAsDateInput()) {
+      setFieldErrors({ startDate: 'Choose today or a later date.' });
+      return;
+    }
     if (!Number.isInteger(durationDays) || durationDays < 1) {
       setFieldErrors({ durationDays: 'Duration is at least one day' });
       return;
@@ -291,6 +297,7 @@ export function AgreementComposer({
           label="Start date"
           type="date"
           required
+          min={todayAsDateInput()}
           value={form.startDate}
           onChange={(event) => update('startDate', event.target.value)}
           error={fieldErrors.startDate}

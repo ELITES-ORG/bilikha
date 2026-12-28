@@ -348,7 +348,7 @@ describe('the lifecycle, against the rules (7.7)', () => {
 
     const record = await getAgreement(client.id, agreement.id);
     expect(record.startDate).toBe('2020-01-01');
-    expect(record.endDate).toBe('2020-01-06');
+    expect(record.endDate).toBe('2020-01-05');
     expect(record.state.state).toBe('Agreed');
 
     const listed = await listAgreements(creative.id, { mode: 'creative' });

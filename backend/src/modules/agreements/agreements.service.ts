@@ -72,10 +72,10 @@ export function contentHash(
   return createHash('sha256').update(canonicalContent(agreement, lineItems)).digest('hex');
 }
 
-/** `start_date + duration_days`, never a column (ADR 0029). */
+/** The last day of the work: the start date is day one. Never a column (ADR 0029). */
 export function endDateOf(startDate: string, durationDays: number): string {
   const end = new Date(`${startDate}T00:00:00Z`);
-  end.setUTCDate(end.getUTCDate() + durationDays);
+  end.setUTCDate(end.getUTCDate() + durationDays - 1);
   return end.toISOString().slice(0, 10);
 }
 

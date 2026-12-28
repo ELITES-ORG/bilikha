@@ -1,24 +1,24 @@
 import type { AgreementEventType, AgreementState } from './types';
 
 /**
- * `startDate + durationDays`, the same arithmetic the server does — UTC so the
- * string never slides a day either way. Used for the composer's live preview;
+ * The last day of the work, the start date being day one: the same arithmetic
+ * the server does — UTC so the string never slides a day either way. Used for the composer's live preview;
  * the end date is never sent, only shown.
  */
 export function endDateOf(startDate: string, durationDays: number): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isFinite(durationDays)) return '';
   const end = new Date(`${startDate}T00:00:00Z`);
   if (Number.isNaN(end.getTime())) return '';
-  end.setUTCDate(end.getUTCDate() + durationDays);
+  end.setUTCDate(end.getUTCDate() + durationDays - 1);
   return end.toISOString().slice(0, 10);
 }
 
-/** Today, as the value a `type="date"` input expects. */
+/**
+ * Today in the Philippines, as the value a `type="date"` input expects. Not the
+ * device's own day: the server refuses a start date before today there.
+ */
 export function todayAsDateInput(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
 }
 
 /**
