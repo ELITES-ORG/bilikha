@@ -174,6 +174,7 @@ interface Loaded {
   lastName: string;
   suffix: string | null;
   birthDate: string;
+  phone: string;
   accountStatus: 'active' | 'suspended';
   municipality: string | null;
   barangay: string | null;
@@ -187,7 +188,8 @@ async function loadForReview(id: string): Promise<Loaded> {
   // The row cascades with its account, so the account is always there.
   const [[account], [newest]] = await Promise.all([
     db
-      .select({ ...accountFields, barangay: barangays.name })
+      // The phone here, not in accountFields: the queue has no use for it.
+      .select({ ...accountFields, phone: users.phone, barangay: barangays.name })
       .from(users)
       .leftJoin(municipalities, eq(municipalities.id, users.municipalityId))
       .leftJoin(barangays, eq(barangays.id, users.barangayId))
@@ -243,6 +245,7 @@ function toDetail(
     fullName: formatFullName(found),
     birthDate: found.birthDate,
     age: ageOn(found.birthDate, now),
+    phone: found.phone,
     municipality: found.municipality,
     barangay: found.barangay,
     idType: row.idType as AdminIdVerificationDetail['idType'],

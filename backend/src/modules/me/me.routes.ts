@@ -62,7 +62,8 @@ meRouter.post('/password', passwordChangeLimiter, async (req, res) => {
 
   await changePassword(userId, input);
 
-  // Invalidate a possibly captured session id while keeping the user signed in.
+  // changePassword ended every session this account had, this one included.
+  // A new one keeps the person signed in on this device only.
   await new Promise<void>((resolve, reject) => {
     req.session.regenerate((err) => (err ? reject(err) : resolve()));
   });

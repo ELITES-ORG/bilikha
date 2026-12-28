@@ -26,6 +26,9 @@ export function SecuritySettingsPage() {
                 <h2 id="password-heading" className="text-lg font-medium text-ink">
                   Password
                 </h2>
+                <p className="text-sm text-ink-muted">
+                  Changing your password signs you out on every other device.
+                </p>
                 <PasswordForm />
               </section>
 

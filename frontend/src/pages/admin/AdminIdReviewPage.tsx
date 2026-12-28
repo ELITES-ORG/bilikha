@@ -195,6 +195,15 @@ function Review({ detail, onExpired }: { detail: AdminIdVerificationDetail; onEx
               </AdminFact>
               <AdminFact term="Municipality">{detail.municipality ?? '—'}</AdminFact>
               <AdminFact term="Barangay">{detail.barangay ?? '—'}</AdminFact>
+              <AdminFact term="Phone">
+                {detail.phone ? (
+                  <a href={`tel:${detail.phone}`} className="u-tap link-underline text-navy-700">
+                    {detail.phone}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </AdminFact>
               <AdminFact term="ID type">{idType?.label ?? '—'}</AdminFact>
               <AdminFact term="Submitted">
                 {detail.submittedAt ? formatAdminDate(detail.submittedAt) : '—'}
