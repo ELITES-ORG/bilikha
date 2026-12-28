@@ -1,14 +1,15 @@
 import '@/i18n/catalogs/verification';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Camera, CircleCheck, ImageUp, ShieldCheck } from 'lucide-react';
 import type { IdType } from '@contracts/verification';
-import { Button, Container, Eyebrow, Select } from '@/components/ui';
-import { useCurrentUser } from '@/features/auth/api';
+import { tapOrigin } from '@/components/page-transition/transition-to';
+import { Button, ButtonLink, Container, Eyebrow, Select } from '@/components/ui';
+import { useCurrentUser, useLogout } from '@/features/auth/api';
 import { uploadImage } from '@/features/media/api';
 import { requestIdUploadUrl, useSubmitId } from '@/features/verification/api';
 import { ID_TYPE_OPTIONS, idTypeOption, type IdTypeGroup } from '@/features/verification/id-types';
-import { inRegistrationFlow, needsIdStep } from '@/features/verification/status';
+import { inRegistrationFlow, needsIdStep, sentFromLockedPage } from '@/features/verification/status';
 import { useI18n, type ResolvedMessage } from '@/i18n/i18n-context';
 import { ApiError } from '@/lib/api-client';
 import { ID_EDGE, resizeImage } from '@/lib/image';
@@ -38,6 +39,8 @@ export function IdStepPage() {
   const [searchParams] = useSearchParams();
   const next = safeReturnPath(searchParams.get('next'), '/directory');
   const submit = useSubmitId();
+  const logout = useLogout();
+  const from = (useLocation().state as { from?: unknown } | null)?.from;
 
   const [consent, setConsent] = useState(false);
   const [idType, setIdType] = useState<IdType | ''>('');
@@ -133,10 +136,25 @@ export function IdStepPage() {
   return (
     <div className="min-h-page bg-paper">
       <header className="border-b border-hairline">
-        <Container width="narrow" className="flex h-16 items-center">
-          <Link to="/" className="u-display text-xl font-semibold text-ink">
+        <Container width="narrow" className="flex h-16 items-center gap-1">
+          <Link to="/" className="u-display mr-auto text-xl font-semibold text-ink">
             Bilikha
           </Link>
+          {/* The site header hides Sign out on phones, and this page is where an
+              account without an ID is sent: without these, a shared phone keeps
+              the last person signed in (issue #131). */}
+          <ButtonLink to="/directory" variant="ghost" size="sm">
+            <Text message={message('idStep.browse')} />
+          </ButtonLink>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            loading={logout.isPending}
+            onClick={(event) => void logout.mutateAsync(tapOrigin(event))}
+          >
+            <Text message={message('idStep.signOut')} />
+          </Button>
         </Container>
       </header>
 
@@ -154,6 +172,15 @@ export function IdStepPage() {
             <Text message={message(declined ? 'idStep.resubmit.intro' : 'idStep.intro')} />
           </p>
 
+          {sentFromLockedPage(from) && (
+            <p
+              role="note"
+              className="mt-6 rounded-sm border border-hairline bg-slate-50 px-4 py-3 text-sm text-ink-muted"
+            >
+              <Text message={message('idStep.why')} />
+            </p>
+          )}
+
           {declined && user?.idVerification?.reason && (
             <p
               role="alert"
@@ -163,30 +190,45 @@ export function IdStepPage() {
             </p>
           )}
 
-          <section className="mt-10" aria-labelledby="id-accepted">
-            <h2 id="id-accepted" className="text-lg font-bold text-ink">
-              <Text message={message('idStep.accepted.heading')} />
-            </h2>
-            <div className="mt-4 grid gap-5">
-              {groups.map((group) => (
-                <div key={group.id}>
-                  <h3 className="text-sm font-semibold text-ink">
-                    <Text message={group.label} />
-                  </h3>
-                  <ul className="mt-2 grid gap-1 text-sm text-ink-muted">
-                    {ID_TYPE_OPTIONS.filter((item) => item.group === group.id).map((item) => (
-                      <li key={item.id}>{item.label}</li>
-                    ))}
-                  </ul>
+          <form onSubmit={(event) => void onSubmit(event)} className="mt-8 grid gap-8" noValidate>
+            <div className="grid gap-3">
+              <Select
+                label={message('idStep.type.label').text}
+                placeholder={message('idStep.type.placeholder').text}
+                value={idType}
+                onValueChange={chooseType}
+                groups={groups.map((group) => ({
+                  label: group.label.text,
+                  options: ID_TYPE_OPTIONS.filter((item) => item.group === group.id).map((item) => ({
+                    value: item.id,
+                    label: item.label,
+                  })),
+                }))}
+              />
+              <details>
+                <summary className="w-fit cursor-pointer py-3 text-sm font-medium text-navy-700">
+                  <Text message={message('idStep.accepted.heading')} />
+                </summary>
+                <div className="mt-2 grid gap-5">
+                  {groups.map((group) => (
+                    <div key={group.id}>
+                      <h2 className="text-sm font-semibold text-ink">
+                        <Text message={group.label} />
+                      </h2>
+                      <ul className="mt-2 grid gap-1 text-sm text-ink-muted">
+                        {ID_TYPE_OPTIONS.filter((item) => item.group === group.id).map((item) => (
+                          <li key={item.id}>{item.label}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  <p className="text-sm text-ink-muted">
+                    <Text message={message('idStep.accepted.notAccepted')} />
+                  </p>
                 </div>
-              ))}
-              <p className="text-sm text-ink-muted">
-                <Text message={message('idStep.accepted.notAccepted')} />
-              </p>
+              </details>
             </div>
-          </section>
 
-          <form onSubmit={(event) => void onSubmit(event)} className="mt-10 grid gap-8" noValidate>
             <section
               aria-labelledby="id-consent"
               className="rounded-md border border-hairline bg-surface p-5"
@@ -198,12 +240,12 @@ export function IdStepPage() {
               <p className="mt-3 text-md text-ink">
                 <Text message={message('idStep.consent.text')} />
               </p>
-              <label className="mt-4 flex items-start gap-3 text-sm text-ink">
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(event) => setConsent(event.target.checked)}
-                  className="mt-0.5 size-4 rounded-xs accent-primary"
+                  className="size-6 shrink-0 rounded-xs accent-primary"
                 />
                 <Text message={message('idStep.consent.agree')} />
               </label>
@@ -224,20 +266,6 @@ export function IdStepPage() {
                 )}
               </ul>
             </section>
-
-            <Select
-              label={message('idStep.type.label').text}
-              placeholder={message('idStep.type.placeholder').text}
-              value={idType}
-              onValueChange={chooseType}
-              groups={groups.map((group) => ({
-                label: group.label.text,
-                options: ID_TYPE_OPTIONS.filter((item) => item.group === group.id).map((item) => ({
-                  value: item.id,
-                  label: item.label,
-                })),
-              }))}
-            />
 
             {!consent && (
               <p className="-mb-4 text-sm text-ink-muted">

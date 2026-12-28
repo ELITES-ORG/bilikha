@@ -51,6 +51,14 @@ export function needsIdStep(user: AuthUser | null | undefined): boolean {
 }
 
 /**
+ * Whether the ID step should say why the person landed on it: they tapped
+ * Messages, History or Notifications, which open once an ID is sent.
+ */
+export function sentFromLockedPage(from: unknown): boolean {
+  return typeof from === 'string' && /^\/(messages|history|notifications)(\/|$)/.test(from);
+}
+
+/**
  * Browse only: everything that changes something is refused by the server
  * until the ID is verified. No verification at all — every account that
  * existed before this shipped — is never browse-only.
