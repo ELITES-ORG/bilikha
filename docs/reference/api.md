@@ -575,8 +575,10 @@ Changing only `contactPreference` does not set the edit-review flag.
 }
 ```
 
-Verifies the current password before replacing it, regenerates the session id,
-and keeps the user signed in. A wrong current password returns `401`. Limited to
+Verifies the current password before replacing it, then ends every session the
+account has. The device that made the change gets a new one and stays signed in;
+every other device gets `401` on its next request. A wrong current password
+returns `401` and ends no session. Limited to
 five failed attempts per user per hour; successful requests do not consume the
 budget.
 

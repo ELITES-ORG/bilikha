@@ -47,7 +47,7 @@ export function PasswordForm() {
           setForm(EMPTY_FORM);
         },
         {
-          success: 'Password changed — you are still signed in',
+          success: 'Password changed. Your other devices were signed out.',
           error: (error) =>
             Object.keys(toFieldErrors(error)).length > 0
               ? 'Check the highlighted fields'
