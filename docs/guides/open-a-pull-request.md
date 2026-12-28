@@ -245,10 +245,9 @@ Each finding names a file and line and a concrete way it fails.
 
 ## Why the audit runs locally
 
-A pull request's preview deployment is behind Vercel's login, and its `/api`
-calls go to the **staging** API, which runs `main`'s backend — not the pull
-request's. A backend change is therefore invisible on a preview. The audit
-checks the branch out and runs it against a local database
+Pull requests have no preview deployment
+([ADR 0062](../decisions/0062-everything-runs-on-render-one-service-per-environment.md)).
+The audit checks the branch out and runs it against a local database
 ([Local setup](../getting-started/local-setup.md)), which is why "How to
 verify" must work from a fresh local setup.
 
@@ -257,7 +256,7 @@ verify" must work from a fresh local setup.
 Squash and merge (trim the prefilled message to a summary; the
 `Co-authored-by` lines GitHub adds stay) → staging deploys automatically →
 check the change on
-`bilikha-staging.vercel.app` → release:
+<https://bilikha-staging.onrender.com> → release:
 
 ```bash
 git fetch origin

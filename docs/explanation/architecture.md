@@ -114,7 +114,7 @@ The SPA is client-rendered, which conflicts with the product's core discovery
 mechanism: Google indexing profile pages, and Facebook and Messenger rendering
 link previews. **Facebook's scraper does not execute JavaScript.**
 
-Link previews are solved without rendering the SPA: `frontend/vercel.json`
+Link previews are solved without rendering the SPA: `backend/src/modules/site/`
 sends known preview crawlers on `/creatives/:slug` and `/offers/:id` to a small
 HTML page from `backend/src/modules/share/`, carrying that item's own Open Graph
 tags ([ADR 0056](../decisions/0056-link-previews-come-from-a-crawler-only-html-endpoint.md)).

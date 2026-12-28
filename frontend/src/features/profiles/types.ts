@@ -19,7 +19,7 @@ export type { ProfileOffer, PublicProfileSubdomain };
 
 export type PublicProfile = ContractPublicProfile & {
   // Optional because the two tiers deploy independently: the frontend can be
-  // live on Vercel while Render is still serving a payload without these.
+  // live while the API is still serving a payload without these.
   // Reading them unguarded crashes the directory for everyone.
   avatarUrl?: string | null;
   /** @deprecated Replaced by offers; kept optional for older API responses. */

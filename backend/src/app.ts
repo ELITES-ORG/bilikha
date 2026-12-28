@@ -8,6 +8,7 @@ import { env, isProduction } from './config/env.js';
 import { reportServerErrors } from './lib/error-reporting.js';
 import { logger } from './lib/logger.js';
 import { DrizzleSessionStore } from './lib/session-store.js';
+import { createSite } from './modules/site/site.js';
 import { apiRouter } from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 
@@ -33,17 +34,20 @@ export function requestLogFields(req: { id?: unknown; method?: string; url?: str
   return { id: req.id, method: req.method, url: redactSearch(req.url ?? '') };
 }
 
-export function createApp(): Express {
+/** With `siteDir`, the app also serves the built website from it (ADR 0062). */
+export function createApp({ siteDir }: { siteDir?: string } = {}): Express {
   const app = express();
 
-  // Vercel's edge, then Render. Counting hops exactly is deliberate:
+  // The proxies in front of the app. Counting them exactly is deliberate:
   // `true` would trust the whole X-Forwarded-For chain, letting a client
   // spoof its address and bypass rate limiting entirely.
-  app.set('trust proxy', isProduction ? 2 : 1);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   // First, so a 5xx from any layer below — the session store included — is
   // reported. Does nothing when SENTRY_DSN is unset.
   app.use(reportServerErrors);
+  app.use(compression());
+  if (siteDir) app.use(createSite(siteDir));
   app.use(helmet());
   app.use(
     cors({
@@ -51,7 +55,6 @@ export function createApp(): Express {
       credentials: true,
     }),
   );
-  app.use(compression());
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(

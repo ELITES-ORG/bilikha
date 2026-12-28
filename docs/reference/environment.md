@@ -21,6 +21,7 @@ confusing runtime error inside a request handler.
 | `PORT` | no | `4000` | Positive integer |
 | `DATABASE_URL` | **yes** | — | Full `postgresql://` connection string. No default on purpose — a silent fallback to localhost in production is worse than a crash |
 | `CORS_ORIGINS` | no | `http://localhost:5173` | Comma-separated. Parsed into an array. **Add the deployed frontend origin before going live** |
+| `TRUST_PROXY_HOPS` | no | `1` | Proxies between the visitor and the API, 1 to 5. Rate limits find the visitor's address by it. `3` on Render ([how it was measured](./deployments.md#how-many-proxies)) |
 | `LOG_LEVEL` | no | `info` | `fatal` \| `error` \| `warn` \| `info` \| `debug` \| `trace` |
 | `SESSION_SECRET` | **yes** | — | Min 32 characters. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `SESSION_TTL_DAYS` | no | `30` | Session cookie and store TTL in days |
@@ -34,6 +35,7 @@ confusing runtime error inside a request handler.
 | `SENTRY_DSN` | no | — | Sentry DSN for the API's error reports ([ADR 0053](../decisions/0053-errors-are-reported-to-sentry-without-personal-data.md)). Empty or absent: nothing is reported, everything else works |
 | `RENDER_GIT_BRANCH` | no | — | **Set by Render, never by hand.** Names the environment errors are reported under: `production` branch → production, any other → staging, absent → local |
 | `RENDER_GIT_COMMIT` | no | — | **Set by Render, never by hand.** Its first 12 characters are the release in error reports, matching the frontend's build id |
+| `RENDER_EXTERNAL_URL` | no | — | **Set by Render, never by hand.** This service's own address. Shared links and preview images are written with it |
 
 Local default:
 
@@ -42,6 +44,7 @@ NODE_ENV=development
 PORT=4000
 DATABASE_URL=postgresql://bilikha:bilikha@localhost:5432/bilikha
 CORS_ORIGINS=http://localhost:5173
+TRUST_PROXY_HOPS=1
 LOG_LEVEL=debug
 SESSION_SECRET=replace-me-with-64-hex-characters-minimum-32-chars
 SESSION_TTL_DAYS=30
@@ -77,13 +80,15 @@ at build time**. Anything here is public. Never put a secret in this file.
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `VITE_API_BASE_URL` | no | `/api/v1` | Relative by default so the Vite dev proxy and same-origin production both work |
-| `VITE_SENTRY_DSN` | no | — | Sentry DSN for browser error reports ([ADR 0053](../decisions/0053-errors-are-reported-to-sentry-without-personal-data.md)). Empty: the reporting code never loads. Public by design — a DSN can submit events, not read them. The environment comes from the hostname, not from here |
+| `VITE_SENTRY_DSN` | no | — | Sentry DSN for browser error reports ([ADR 0053](../decisions/0053-errors-are-reported-to-sentry-without-personal-data.md)). Empty: the reporting code never loads. Public by design — a DSN can submit events, not read them. The environment comes from the branch, not from here |
+| `VITE_PRODUCTION_ORIGIN` | no | — | The live site's address, for the staging banner's link. Set on staging only; empty: the banner has no link |
 
 Local default:
 
 ```bash
 VITE_API_BASE_URL=/api/v1
 VITE_SENTRY_DSN=
+VITE_PRODUCTION_ORIGIN=
 ```
 
 ### When to change it

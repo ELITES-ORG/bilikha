@@ -1,7 +1,7 @@
 import { AxiosError } from 'axios';
 import { BUILD_ID, isChunkLoadError } from '@/lib/app-update';
 import { ApiError } from '@/lib/api-client';
-import { deploymentEnvironment } from '@/lib/site-host';
+import { DEPLOYMENT } from '@/lib/deployment';
 
 /**
  * Reporting the errors a person hits, without making everyone else pay for it
@@ -81,7 +81,7 @@ function loadClient(dsn: string): Promise<Capture | null> {
     .then(({ createCapture }) =>
       createCapture({
         dsn,
-        environment: deploymentEnvironment(window.location.hostname),
+        environment: DEPLOYMENT,
         release: BUILD_ID,
         origin: window.location.origin,
       }),

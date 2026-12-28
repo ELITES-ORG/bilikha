@@ -15,7 +15,7 @@ export type { ContactPreference, ProfileCover, SavedOfferItem };
 
 export type OwnProfile = Omit<ContractOwnProfile, 'cover' | 'pendingCover' | 'coverRejectionReason'> & {
   // Optional because the two tiers deploy independently: the frontend can be
-  // live on Vercel while Render is still serving a payload without these
+  // live while the API is still serving a payload without these
   // (ADR 0040). Reading them unguarded would break the profile editor.
   cover?: ProfileCover | null;
   pendingCover?: ProfileCover | null;

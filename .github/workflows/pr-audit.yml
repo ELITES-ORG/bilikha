@@ -46,7 +46,7 @@ jobs:
 
       # The pull request's commits, as objects only — nothing is checked out.
       # Works for branches in this repository and for forks alike. Anonymous,
-      # because the repository is public (Vercel's Hobby plan requires it); if
+      # because the repository is public; if
       # it ever goes private this step fails, and so blocks merging, until it
       # is given a token.
       - name: Fetch the pull request's commits

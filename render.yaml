@@ -1,0 +1,74 @@
+# Everything Bilikha runs on Render (ADR 0062). One Render project, with one
+# service per environment; each serves the website and the API on one address.
+#
+# Secrets are never written here. `sync: false` means Render asks for the value
+# when the Blueprint is first created. One added later must also be typed into
+# each service by hand: Render does not ask again.
+#
+# Another product gets its own repository, with its own copy of this file.
+projects:
+  - name: Bilikha
+    environments:
+      - name: Production
+        services:
+          - type: web
+            name: bilikha-app
+            runtime: node
+            plan: free
+            region: singapore # Must match the database's region.
+            branch: production
+            # Waits for CI and the release guard, so a bad release never deploys.
+            autoDeployTrigger: checksPass
+            buildCommand: npm ci --include=dev --prefix backend && npm ci --include=dev --prefix frontend && npm run build && npm run db:migrate && npm run db:seed
+            startCommand: npm --prefix backend run start
+            healthCheckPath: /api/v1/health
+            buildFilter:
+              paths: [backend/**, frontend/**, package.json]
+            envVars:
+              - { key: NODE_ENV, value: production }
+              - { key: NODE_VERSION, value: '22' }
+              - { key: LOG_LEVEL, value: info }
+              - { key: TRUST_PROXY_HOPS, value: '3' }
+              - { key: CORS_ORIGINS, value: 'https://bilikha-app.onrender.com' }
+              - { key: VITE_API_BASE_URL, value: /api/v1 }
+              - { key: SUPABASE_STORAGE_BUCKET, value: media }
+              - { key: SUPABASE_ID_BUCKET, value: ids }
+              - { key: SESSION_SECRET, generateValue: true }
+              - { key: DATABASE_URL, sync: false }
+              - { key: SUPABASE_URL, sync: false }
+              - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+              - { key: ID_HASH_SECRET, sync: false }
+              - { key: SENTRY_DSN, sync: false }
+              - { key: VITE_SENTRY_DSN, sync: false }
+
+      - name: Staging
+        services:
+          - type: web
+            name: bilikha-staging
+            runtime: node
+            plan: free
+            region: singapore
+            branch: main
+            autoDeployTrigger: commit
+            buildCommand: npm ci --include=dev --prefix backend && npm ci --include=dev --prefix frontend && npm run build && npm run db:migrate && npm run db:seed
+            startCommand: npm --prefix backend run start
+            healthCheckPath: /api/v1/health
+            buildFilter:
+              paths: [backend/**, frontend/**, package.json]
+            envVars:
+              - { key: NODE_ENV, value: production }
+              - { key: NODE_VERSION, value: '22' }
+              - { key: LOG_LEVEL, value: info }
+              - { key: TRUST_PROXY_HOPS, value: '3' }
+              - { key: CORS_ORIGINS, value: 'https://bilikha-staging.onrender.com' }
+              - { key: VITE_API_BASE_URL, value: /api/v1 }
+              - { key: VITE_PRODUCTION_ORIGIN, value: 'https://bilikha-app.onrender.com' }
+              - { key: SUPABASE_STORAGE_BUCKET, value: media }
+              - { key: SUPABASE_ID_BUCKET, value: ids }
+              - { key: SESSION_SECRET, generateValue: true }
+              - { key: DATABASE_URL, sync: false }
+              - { key: SUPABASE_URL, sync: false }
+              - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+              - { key: ID_HASH_SECRET, sync: false }
+              - { key: SENTRY_DSN, sync: false }
+              - { key: VITE_SENTRY_DSN, sync: false }

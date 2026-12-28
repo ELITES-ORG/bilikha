@@ -1,5 +1,4 @@
 import { env } from '../../config/env.js';
-import { deploymentEnvironment } from '../../lib/error-reporting.js';
 import { AppError } from '../../lib/http-error.js';
 import type { PublishedOfferDetail } from '../../contracts/offers.js';
 import type { PublicProfileDetail } from '../../contracts/profiles.js';
@@ -11,7 +10,7 @@ export { formatPriceRange };
 
 /**
  * Link-preview cards (ADR 0056). A crawler asking for a shared profile or offer
- * is rewritten here by `frontend/vercel.json` and gets the `<head>` that page
+ * is sent here by `modules/site` and gets the `<head>` that page
  * would have — nothing else. Everyone else gets the SPA.
  *
  * Visibility is borrowed, never re-derived: the cards are built from the same
@@ -20,18 +19,12 @@ export { formatPriceRange };
  */
 
 /**
- * Where a shared link points. Fixed per deployment rather than read from the
- * request: behind Vercel's rewrite the request's host is the API's, and a
- * forwarded header would let any caller choose the canonical URL.
+ * Where a shared link points. Render names each service's own address, so it is
+ * fixed per deployment rather than read from the request, where a forged header
+ * would let any caller choose the canonical URL.
  */
-const SITE_ORIGIN = {
-  production: 'https://bilikha.vercel.app',
-  staging: 'https://bilikha-staging.vercel.app',
-  local: 'http://localhost:5173',
-} as const;
-
-export function siteOrigin(branch: string | undefined = env.RENDER_GIT_BRANCH): string {
-  return SITE_ORIGIN[deploymentEnvironment(branch)];
+export function siteOrigin(renderUrl: string | undefined = env.RENDER_EXTERNAL_URL): string {
+  return renderUrl ? new URL(renderUrl).origin : 'http://localhost:5173';
 }
 
 /** `frontend/public/og-default.png` — served by both sites, 1200×630. */

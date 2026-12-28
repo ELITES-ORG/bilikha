@@ -1,4 +1,4 @@
-[![Bilikha — Every creative in Biliran, in one place. Search the registry by craft, name, or town.](./docs/readme/hero.jpg)](https://bilikha.vercel.app)
+[![Bilikha — Every creative in Biliran, in one place. Search the registry by craft, name, or town.](./docs/readme/hero.jpg)](https://bilikha-app.onrender.com)
 
 **Biliran Creative Industries Registry** — a directory and inquiry platform
 connecting creative talent across Biliran with the clients, LGUs, and
@@ -7,7 +7,7 @@ organisations that hire them.
 Built around the nine creative domains defined by RA 11904 (Philippine Creative
 Industries Development Act).
 
-[Open the registry](https://bilikha.vercel.app) · [Staging](https://bilikha-staging.vercel.app) · [Run it locally](./docs/getting-started/local-setup.md)
+[Open the registry](https://bilikha-app.onrender.com) · [Staging](https://bilikha-staging.onrender.com) · [Run it locally](./docs/getting-started/local-setup.md)
 
 ## Quick start
 
@@ -82,8 +82,8 @@ for a province of 180,000 people.
 
 | | Production | Staging |
 |---|---|---|
-| Application | <https://bilikha.vercel.app> | <https://bilikha-staging.vercel.app> |
-| API | <https://bilikha-production.onrender.com> | <https://bilikha.onrender.com> |
+| Application | <https://bilikha-app.onrender.com> | <https://bilikha-staging.onrender.com> |
+| API | the same address, under `/api/v1` | the same address, under `/api/v1` |
 
 `main` deploys to staging; production is released by fast-forwarding the
 `production` branch — see

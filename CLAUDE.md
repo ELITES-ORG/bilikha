@@ -158,7 +158,7 @@ not report work complete on the basis that it looks right.
 **Release only when reyxdz asks, and only by the procedure** in
 [`docs/guides/release-to-production.md`](./docs/guides/release-to-production.md):
 show what will ship, confirm CI is green on `main`, push `origin/main` to
-`production`, then confirm the release guard, the Vercel production build and
+`production`, then confirm the release guard, the Render production deploy and
 the site's health. Never open a pull request into `production`, never force,
 never push any other ref.
 
