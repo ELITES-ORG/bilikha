@@ -17,9 +17,11 @@ import {
   offerRevisions,
   offers,
   savedOffers,
+  sessions,
   userBlocks,
   users,
 } from '../../db/schema/index.js';
+import { accountSessionsWhere } from '../../lib/account-sessions.js';
 import { AppError } from '../../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { isStorageConfigured, publicUrl } from '../../lib/storage.js';
@@ -461,10 +463,16 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   }
 
   const passwordHash = await hashPassword(input.newPassword);
-  await db
-    .update(users)
-    .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
-    .where(eq(users.id, userId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    // Every session, the caller's too: whoever knew the old password may still
+    // be signed in with it. The route gives the caller a new session.
+    await tx.delete(sessions).where(accountSessionsWhere(userId));
+  });
 }
 
 export async function listBlocks(userId: string) {

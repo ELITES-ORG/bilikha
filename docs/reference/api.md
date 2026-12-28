@@ -401,7 +401,7 @@ Administrators only. Rate limited to 60 per administrator per hour. Answered
 with `Cache-Control: no-store`.
 
 `200` — `{ data: AdminIdVerificationDetail }`: the registered name, birth date and
-age, municipality, barangay, ID type, status, the decision (who, when, reason,
+age, phone number, municipality, barangay, ID type, status, the decision (who, when, reason,
 `windowEndsAt`), any appeal, whether an ID number was recorded or is absent
 (never the hash), `frontUrl`/`backUrl`/`urlsExpireAt`, and `changeableUntil`:
 until when the decision can be changed (a decided row that is the account's
@@ -575,8 +575,10 @@ Changing only `contactPreference` does not set the edit-review flag.
 }
 ```
 
-Verifies the current password before replacing it, regenerates the session id,
-and keeps the user signed in. A wrong current password returns `401`. Limited to
+Verifies the current password before replacing it, then ends every session the
+account has. The device that made the change gets a new one and stays signed in;
+every other device gets `401` on its next request. A wrong current password
+returns `401` and ends no session. Limited to
 five failed attempts per user per hour; successful requests do not consume the
 budget.
 
