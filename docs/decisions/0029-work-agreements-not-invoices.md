@@ -48,6 +48,8 @@ is a document that argues with itself in front of a client.
 **Start date and duration; the end date is computed.** Duration, start and end
 are three facts where two suffice. Storing all three guarantees they eventually
 disagree, and the one people will act on is whichever the UI happened to render.
+The start date is day one: one day from 28 December ends on 28 December (decided
+by reyxdz, 2026-12-28; until then the end date showed one day later).
 
 **A revision is a new version, not an edit.** The client's two choices are
 *accept* and *request changes*. Requesting changes does not let the client edit

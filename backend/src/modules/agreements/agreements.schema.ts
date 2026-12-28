@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 export const agreementIdSchema = z.string().uuid('Invalid agreement id');
 
+/** Today in the Philippines, as `YYYY-MM-DD`: the server's own clock is UTC. */
+function todayInManila(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+}
+
 /** Integer centavos, never pesos and never a float (ADR 0029). */
 const lineItemSchema = z.object({
   description: z.string().trim().min(1, 'Say what this service covers').max(200),
@@ -11,7 +16,10 @@ const lineItemSchema = z.object({
 export const issueAgreementSchema = z.object({
   packageTitle: z.string().trim().min(1, 'Give the package a title').max(120),
   notes: z.string().trim().max(2000).optional(),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-10-03'),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-10-03')
+    .refine((date) => date >= todayInManila(), 'Choose today or a later date.'),
   durationDays: z.coerce.number().int().min(1, 'Duration is at least one day').max(3650),
   // Thirty is generous for a package and still caps what one request can write.
   lineItems: z.array(lineItemSchema).min(1, 'Add at least one service').max(30),

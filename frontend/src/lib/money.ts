@@ -5,9 +5,12 @@
  * input is a digit string, and routing it through a float would lose precision
  * on a long paste and re-introduce the locale's decimal handling for a field
  * that only ever holds whole pesos.
+ *
+ * A decimal point ends the pesos: it and everything after it are left out.
+ * Dropping only the point turned 1500.50 into 150,050 (issue #130).
  */
 export function groupPesoDigits(raw: string, maxDigits = 7): string {
-  const digits = raw
+  const digits = pesoPart(raw)
     .replace(/\D/g, '')
     .replace(/^0+(?=\d)/, '')
     .slice(0, maxDigits);
@@ -15,9 +18,25 @@ export function groupPesoDigits(raw: string, maxDigits = 7): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/** What comes before the decimal point: the only part a price keeps. */
+function pesoPart(raw: string): string {
+  return raw.split('.', 1)[0]!;
+}
+
+/**
+ * What the box shows while someone types. The point and up to two digits stay
+ * on screen until they leave the box: taken away at once, the centavos typed
+ * next would join the pesos.
+ */
+export function pesoTyping(raw: string): string {
+  const point = raw.indexOf('.');
+  if (point === -1) return groupPesoDigits(raw);
+  return `${groupPesoDigits(raw)}.${raw.slice(point + 1).replace(/\D/g, '').slice(0, 2)}`;
+}
+
 /** Grouped peso input -> integer centavos. Undefined when the field is empty. */
 export function pesoInputToCentavos(raw: string): number | undefined {
-  const digits = raw.replace(/\D/g, '');
+  const digits = pesoPart(raw).replace(/\D/g, '');
   if (!digits) return undefined;
   const pesos = Number(digits);
   if (!Number.isFinite(pesos) || pesos <= 0) return undefined;

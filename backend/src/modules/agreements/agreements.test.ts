@@ -124,9 +124,9 @@ describe('the happy path (7.1)', () => {
 
     const opened = await getAgreement(client.id, issued.id);
     expect(opened.lineItems).toHaveLength(3);
-    // The sum of its lines, and start plus duration. Neither is a column.
+    // The sum of its lines, and the last of its days. Neither is a column.
     expect(opened.totalCentavos).toBe(TOTAL);
-    expect(opened.endDate).toBe('2026-10-17');
+    expect(opened.endDate).toBe('2026-10-16');
     expect(opened.status).toBe('sent');
     expect(opened.state.state).toBe('Awaiting response');
     expect(opened.acceptance).toBeNull();
@@ -159,7 +159,7 @@ describe('the happy path (7.1)', () => {
       id: issued.id,
       packageTitle: 'Wedding coverage',
       totalCentavos: TOTAL,
-      endDate: '2026-10-17',
+      endDate: '2026-10-16',
       state: 'Awaiting response',
     });
     expect(card?.agreementRemoved).toBe(false);
@@ -214,6 +214,7 @@ describe('a package has to cover something', () => {
   it('refuses a service whose description is only whitespace', () => {
     const result = issueAgreementSchema.safeParse({
       ...INPUT,
+      startDate: '2099-10-03',
       lineItems: [{ description: '   ', priceCentavos: 100_000 }],
     });
 
@@ -228,6 +229,7 @@ describe('a package has to cover something', () => {
   it('trims a description rather than storing the spaces', () => {
     const result = issueAgreementSchema.safeParse({
       ...INPUT,
+      startDate: '2099-10-03',
       lineItems: [{ description: '  Half-day shoot  ', priceCentavos: 100_000 }],
     });
 
@@ -588,7 +590,7 @@ describe('the index, mirrored by mode (6.5)', () => {
     const issued = await listAgreements(both.user.id, { mode: 'creative' });
     expect(issued.data.map((row) => row.packageTitle)).toEqual(['Issued package']);
     expect(issued.data[0]?.totalCentavos).toBe(TOTAL);
-    expect(issued.data[0]?.endDate).toBe('2026-10-17');
+    expect(issued.data[0]?.endDate).toBe('2026-10-16');
     expect(issued.data[0]?.state).toBe('Awaiting response');
 
     const received = await listAgreements(both.user.id, { mode: 'hiring' });

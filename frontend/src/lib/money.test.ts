@@ -5,6 +5,7 @@ import {
   formatPriceRange,
   groupPesoDigits,
   pesoInputToCentavos,
+  pesoTyping,
 } from './money';
 
 describe('groupPesoDigits', () => {
@@ -49,6 +50,39 @@ describe('pesoInputToCentavos', () => {
   it('always returns a whole number', () => {
     const value = pesoInputToCentavos('12,345');
     expect(Number.isInteger(value)).toBe(true);
+  });
+});
+
+describe('a price typed with centavos (issue #130)', () => {
+  /** What the box holds after each key, as PesoInput does it. */
+  function typeInto(keys: string): string {
+    return [...keys].reduce((shown, key) => pesoTyping(shown + key), '');
+  }
+
+  it('never counts the centavos as pesos', () => {
+    expect(pesoInputToCentavos('1500.50')).toBe(150_000);
+    expect(pesoInputToCentavos('1,500.50')).toBe(150_000);
+    expect(pesoInputToCentavos('1500.')).toBe(150_000);
+    expect(pesoInputToCentavos('.50')).toBeUndefined();
+  });
+
+  it('keeps the point on screen while typing, and drops it on leaving', () => {
+    const shown = typeInto('1500.50');
+    expect(shown).toBe('1,500.50');
+    expect(pesoInputToCentavos(shown)).toBe(150_000);
+    expect(groupPesoDigits(shown)).toBe('1,500');
+  });
+
+  it('leaves whole pesos as they were', () => {
+    expect(typeInto('25000')).toBe('25,000');
+    expect(pesoTyping('123456789')).toBe('1,234,567');
+  });
+
+  it('handles a second point, extra digits and a point on its own', () => {
+    expect(pesoTyping('1500.5.0')).toBe('1,500.50');
+    expect(pesoTyping('1500.505')).toBe('1,500.50');
+    expect(pesoTyping('.')).toBe('.');
+    expect(groupPesoDigits('.')).toBe('');
   });
 });
 
