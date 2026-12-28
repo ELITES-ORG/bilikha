@@ -135,7 +135,9 @@ describe('ID review', () => {
       const cookie = await signIn(user.username);
 
       for (const path of ['/admin/id-verifications', `/admin/id-verifications/${row.id}`]) {
-        expect((await call(cookie, 'GET', path)).status, path).toBe(404);
+        const ordinary = await call(cookie, 'GET', path);
+        expect(ordinary.status, path).toBe(404);
+        expect(ordinary.text, path).not.toContain(user.phone);
         expect((await call(null, 'GET', path)).status, path).toBe(404);
       }
     });
@@ -162,6 +164,19 @@ describe('ID review', () => {
       expect(result.data[1].accountSuspended).toBe(true);
       expect(result.meta.total).toBe(2);
       expect(result.text).not.toContain('ids/');
+    });
+
+    it('leaves the phone number out of the list', async () => {
+      const { cookie } = await admin();
+      const user = await person();
+      await submitted(user.id);
+
+      const result = await call(cookie, 'GET', '/admin/id-verifications?view=pending');
+
+      expect(result.status).toBe(200);
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).not.toHaveProperty('phone');
+      expect(result.text).not.toContain(user.phone);
     });
 
     it('shows decisions from the last 7 days only', async () => {
@@ -198,6 +213,26 @@ describe('ID review', () => {
       const views = (await auditRows(row.id)).filter((audit) => audit.action === 'id_viewed');
       expect(views).toHaveLength(2);
       expect(views.every((audit) => audit.adminId === reviewer.id && audit.subjectUserId === user.id)).toBe(true);
+    });
+
+    it('shows the registered phone number, before and after a decision', async () => {
+      const { cookie } = await admin();
+      const waiting = await person();
+      const declined = await person();
+      const waitingRow = await submitted(waiting.id);
+      const declinedRow = await submitted(declined.id, {
+        status: 'declined_final',
+        decidedAt: new Date(Date.now() - DAY),
+        decisionReason: 'The address is not in Biliran.',
+      });
+
+      const before = await call(cookie, 'GET', `/admin/id-verifications/${waitingRow.id}`);
+      const after = await call(cookie, 'GET', `/admin/id-verifications/${declinedRow.id}`);
+
+      expect(before.status).toBe(200);
+      expect(before.data.phone).toBe(waiting.phone);
+      expect(after.status).toBe(200);
+      expect(after.data.phone).toBe(declined.phone);
     });
 
     it('issues no link once the 7 days are over, even with the images still there', async () => {

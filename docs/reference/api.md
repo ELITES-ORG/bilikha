@@ -401,7 +401,7 @@ Administrators only. Rate limited to 60 per administrator per hour. Answered
 with `Cache-Control: no-store`.
 
 `200` — `{ data: AdminIdVerificationDetail }`: the registered name, birth date and
-age, municipality, barangay, ID type, status, the decision (who, when, reason,
+age, phone number, municipality, barangay, ID type, status, the decision (who, when, reason,
 `windowEndsAt`), any appeal, whether an ID number was recorded or is absent
 (never the hash), `frontUrl`/`backUrl`/`urlsExpireAt`, and `changeableUntil`:
 until when the decision can be changed (a decided row that is the account's
