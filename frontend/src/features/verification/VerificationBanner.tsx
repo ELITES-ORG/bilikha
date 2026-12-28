@@ -4,12 +4,12 @@ import { BadgeCheck, CircleAlert, Clock3, IdCard, X } from 'lucide-react';
 import { Badge, Container } from '@/components/ui';
 import { useCurrentUser } from '@/features/auth/api';
 import { useI18n, type ResolvedMessage } from '@/i18n/i18n-context';
+import { accountNotice } from './notices';
 import {
   ID_STEP_PATH,
   needsIdStep,
   readVerifiedSeen,
   rememberVerifiedSeen,
-  showVerifiedNotice,
   verifiedNoticeKey,
 } from './status';
 
@@ -26,7 +26,9 @@ const PROFILE_SETUP_PATH = '/welcome/profile?from=account';
  * appealed, should be told plainly that they are in.
  *
  * No verification at all — every account that existed before this shipped —
- * shows nothing.
+ * shows nothing. Nor does an account whose creative profile matters more right
+ * now: `accountNotice` picks one notice, and `RegistrationStatusBanner` shows
+ * the others.
  */
 export function VerificationBanner() {
   const { data: user } = useCurrentUser();
@@ -34,11 +36,9 @@ export function VerificationBanner() {
   const { pathname } = useLocation();
   // The notice closed on this device, if any (a convenience; see status.ts).
   const [seen, setSeen] = useState<string | null>(readVerifiedSeen);
-  const verification = user?.idVerification;
+  const notice = accountNotice(user, seen);
 
-  if (!verification) return null;
-
-  if (showVerifiedNotice(user, seen)) {
+  if (notice === 'id_verified') {
     const key = verifiedNoticeKey(user)!;
     return (
       <Strip
@@ -50,7 +50,7 @@ export function VerificationBanner() {
         // intent step said they would be shown where (plan 0053 Step 5.2).
         action={
           user!.profileStatus === null ? (
-            <Link to={PROFILE_SETUP_PATH} className="link-underline font-medium">
+            <Link to={PROFILE_SETUP_PATH} className="u-tap link-underline font-medium">
               <Copy message={message('verification.banner.verified.action')} />
             </Link>
           ) : undefined
@@ -69,7 +69,7 @@ export function VerificationBanner() {
   // On the ID step itself, the page is the explanation.
   if (pathname === ID_STEP_PATH && needsIdStep(user)) return null;
 
-  if (verification.status === 'pending' && !verification.submitted) {
+  if (notice === 'id_needed') {
     return (
       <Strip
         tone="warning"
@@ -77,7 +77,7 @@ export function VerificationBanner() {
         label={message('verification.banner.missing.label')}
         text={message('verification.banner.missing.message')}
         action={
-          <Link to={ID_STEP_PATH} className="link-underline font-medium">
+          <Link to={ID_STEP_PATH} className="u-tap link-underline font-medium">
             <Copy message={message('verification.banner.missing.action')} />
           </Link>
         }
@@ -85,7 +85,7 @@ export function VerificationBanner() {
     );
   }
 
-  if (verification.status === 'pending') {
+  if (notice === 'id_review') {
     return (
       <Strip
         tone="warning"
@@ -96,7 +96,7 @@ export function VerificationBanner() {
     );
   }
 
-  if (verification.status === 'declined_retry') {
+  if (notice === 'id_declined') {
     return (
       <Strip
         tone="danger"
@@ -106,7 +106,7 @@ export function VerificationBanner() {
         // The reason itself is on the ID step, in full, one tap away: pinned on
         // every page, a long one would take half a phone screen.
         action={
-          <Link to={ID_STEP_PATH} className="link-underline font-medium">
+          <Link to={ID_STEP_PATH} className="u-tap link-underline font-medium">
             <Copy message={message('verification.banner.retry.action')} />
           </Link>
         }
@@ -145,16 +145,15 @@ function Strip({
 
   return (
     <div role="status" className={`border-b ${surfaces[tone]}`}>
-      <Container width="wide" className="flex items-start gap-3 py-2.5">
-        <Badge tone={tone} icon={icon}>
+      {/* One line on a phone: the icon stands in for the badge there. */}
+      <Container width="wide" className="flex items-center gap-2 py-2 sm:gap-3">
+        <span className="shrink-0 sm:hidden">{icon}</span>
+        <Badge tone={tone} icon={icon} className="max-sm:hidden">
           <Copy message={label} />
         </Badge>
-        <div className="min-w-0 flex-1 text-sm text-pretty">
-          <p>
-            <Copy message={text} />
-          </p>
-          {action && <p className="mt-1">{action}</p>}
-        </div>
+        <p className="min-w-0 flex-1 text-xs text-pretty sm:text-sm">
+          <Copy message={text} /> {action}
+        </p>
         {dismiss && (
           <button
             type="button"

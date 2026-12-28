@@ -22,7 +22,7 @@ export const enVerification = {
     'Bilikha is for people from Biliran. Add a photo of an ID that shows a Biliran address or was issued in Biliran. An administrator checks it; until then you can browse offers and creatives.',
   'idStep.resubmit.heading': 'Submit your ID again',
   'idStep.resubmit.intro': 'Your ID could not be verified. Take new photos and submit it again.',
-  'idStep.accepted.heading': 'Accepted IDs',
+  'idStep.accepted.heading': 'Which IDs are accepted?',
   'idStep.accepted.government': 'Government-issued, showing an address in Biliran',
   'idStep.accepted.local': 'Issued in Biliran',
   'idStep.accepted.school': 'Schools in Biliran — you must still be 18 or older',
@@ -49,6 +49,10 @@ export const enVerification = {
   'idStep.uploadFailed': 'The photo did not upload. Check your connection and try again.',
   'idStep.storageUnavailable': 'ID uploads are unavailable right now. Try again in a few minutes.',
   'idStep.submit': 'Submit for review',
+  // Shown to someone who tapped a page that needs an ID (issue #131).
+  'idStep.why': 'Add your ID first to use Messages, History and Notifications.',
+  'idStep.browse': 'Browse for now',
+  'idStep.signOut': 'Sign out',
 } as const;
 
 export type VerificationKey = keyof typeof enVerification;

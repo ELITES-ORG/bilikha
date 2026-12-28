@@ -86,17 +86,15 @@ export const en = {
   // own (`./verification/`); these show on screens every account can reach.
   'verification.pending.explain': 'This unlocks once your ID is verified. Until then, you can look around offers and creatives.',
   'verification.banner.missing.label': 'ID needed',
-  'verification.banner.missing.message':
-    'Add a photo of your Biliran ID to finish registering. Until it is verified you can browse offers and creatives.',
-  'verification.banner.missing.action': 'Add your ID',
+  'verification.banner.missing.message': 'Add your ID to message people and post work.',
+  'verification.banner.missing.action': 'Add ID',
   'verification.banner.review.label': 'Being verified',
-  'verification.banner.review.message':
-    'Your registration is being verified. You can browse offers and creatives; everything else unlocks once an administrator checks your ID.',
+  'verification.banner.review.message': 'Your ID is being checked. You can browse meanwhile.',
   'verification.banner.retry.label': 'ID not accepted',
-  'verification.banner.retry.message': 'Your ID could not be verified. Submit it again to finish registering.',
+  'verification.banner.retry.message': 'Your ID could not be verified.',
   'verification.banner.retry.action': 'Submit your ID again',
   'verification.banner.verified.label': 'ID verified',
-  'verification.banner.verified.message': 'Your ID is verified. You can now message creatives, save offers and post work.',
+  'verification.banner.verified.message': 'Your ID is verified.',
   'verification.banner.verified.dismiss': 'Close',
   'verification.banner.verified.action': 'Set up your creative profile',
   'verification.reasonLabel': 'Reason given:',

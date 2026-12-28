@@ -29,7 +29,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
    */
   const redirect = guardRedirect(user, location.pathname, isPlaceholderData);
   if (redirect) {
-    return <Navigate to={redirect} replace />;
+    // Where they were going, so the ID step can say why they are there.
+    return <Navigate to={redirect} state={{ from: location.pathname }} replace />;
   }
 
   return <>{children}</>;

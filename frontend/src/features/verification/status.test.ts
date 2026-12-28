@@ -18,6 +18,7 @@ import {
   isBrowseOnly,
   needsIdStep,
   readDeclineNotice,
+  sentFromLockedPage,
   storeDeclineNotice,
 } from './status';
 
@@ -90,6 +91,28 @@ describe('the signed-in guard', () => {
     expect(guardRedirect(user(unsent), '/directory', false)).toBe(ID_STEP_PATH);
     expect(guardRedirect(user(retry), '/messages', false)).toBe(ID_STEP_PATH);
     expect(guardRedirect(user(unsent), ID_STEP_PATH, false)).toBeNull();
+  });
+
+  it('opens Account and Security without an ID, and nothing else of the account', () => {
+    for (const account of [user(unsent), user(retry)]) {
+      expect(guardRedirect(account, '/account', false)).toBeNull();
+      expect(guardRedirect(account, '/account/security', false)).toBeNull();
+      expect(guardRedirect(account, '/account/security/', false)).toBeNull();
+      for (const path of ['/account/profile', '/account/offers', '/messages', '/history', '/notifications']) {
+        expect(guardRedirect(account, path, false), path).toBe(ID_STEP_PATH);
+      }
+    }
+    // A forced password change still comes first.
+    expect(guardRedirect(user(unsent, true), '/account', false)).toBe(CHANGE_PASSWORD_PATH);
+  });
+
+  it('explains the ID step only to someone sent there from a locked page', () => {
+    for (const from of ['/messages', '/messages/abc', '/history', '/notifications']) {
+      expect(sentFromLockedPage(from), from).toBe(true);
+    }
+    for (const from of [undefined, null, '/welcome/profile', '/messages-of-mine', '/account/profile']) {
+      expect(sentFromLockedPage(from), String(from)).toBe(false);
+    }
   });
 
   it('cannot loop: following each redirect once always lands somewhere that stays', () => {

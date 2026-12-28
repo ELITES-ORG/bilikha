@@ -41,4 +41,7 @@ export const filVerification: Catalog = {
   'idStep.uploadFailed': '',
   'idStep.storageUnavailable': '',
   'idStep.submit': '',
+  'idStep.why': '',
+  'idStep.browse': '',
+  'idStep.signOut': '',
 };
