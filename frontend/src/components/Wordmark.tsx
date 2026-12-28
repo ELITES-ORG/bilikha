@@ -7,6 +7,19 @@ export interface WordmarkProps {
   className?: string;
 }
 
+/** The red four-point spark on its own. Decorative: it says nothing by itself. */
+export function BilikhaMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn('shrink-0 fill-red-500', className)}
+    >
+      <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" />
+    </svg>
+  );
+}
+
 /**
  * The red four-point spark and the name. The spark is decorative; the name is
  * the accessible text, so a link wrapping this needs no extra label.
@@ -14,13 +27,7 @@ export interface WordmarkProps {
 export function Wordmark({ tone = 'default', size = 'md', className }: WordmarkProps) {
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className={cn('shrink-0 fill-red-500', size === 'lg' ? 'size-6' : 'size-5')}
-      >
-        <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" />
-      </svg>
+      <BilikhaMark className={size === 'lg' ? 'size-6' : 'size-5'} />
       <span
         className={cn(
           'u-display font-semibold tracking-tight',

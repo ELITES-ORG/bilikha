@@ -30,6 +30,12 @@ export type NotificationType =
   // A photo, audio or video in a conversation expires in three days (ADR 0060).
   | 'attachment_expiring';
 
+/**
+ * Who a notification speaks for. An administrator's decision is Bilikha's: the
+ * administrator is recorded, and never named to the person it is about.
+ */
+export type NotificationSender = 'bilikha' | 'person';
+
 export interface NotificationActor {
   name: string;
   avatarUrl: string | null;
@@ -42,6 +48,8 @@ export interface ResolvedNotification {
   detail: string | null;
   /** Null when the target no longer resolves — rendered as a tombstone. */
   link: string | null;
+  sender: NotificationSender;
+  /** Always null when `sender` is `bilikha`, and for a person who is suspended. */
   actor: NotificationActor | null;
   readAt: string | null;
   createdAt: string;

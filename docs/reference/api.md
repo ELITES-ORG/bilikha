@@ -1278,6 +1278,9 @@ Every decision writes a moderation action and notifies the owner. For a logo,
 the founder is notified; a rejected cover sends `cover_rejected` to the
 creative. An approved photo, logo or cover does not send a notification.
 
+Every notification has a `sender`. For a decision like these it is `bilikha`
+and `actor` is always `null`: the administrator is recorded, never named.
+
 If a photo, logo or cover is not waiting, the response is `404`, as it is when
 the item does not exist. If an offer is already rejected, or has nothing
 waiting, the response is `409`.
@@ -1470,8 +1473,9 @@ the administrator's username (null once that account is deleted), and the
 
 Client work requests ([ADR 0025](../decisions/0025-client-postings-and-mirrored-home.md)).
 All routes require a signed-in session. Cap: **5 open** postings per account.
-Money is integer centavos. Contact-detail patterns in the description set
-`flaggedAt` (advisory — never block).
+Money is integer centavos. Contact-detail patterns in the description flag the
+posting for administrators (advisory — never block). No response here says that
+a posting was flagged or reviewed.
 
 ### `GET /api/v1/postings/mine`
 
