@@ -139,6 +139,16 @@ The single radius is a decision, not a default
   4:3 image, the craft as a badge over its corner, price pinned to the bottom so
   a row lines up. Hover is a border shift and a 3% image zoom — no lift, no
   stacked shadow. Grid: `offerGridClass`.
+- **Form errors.** One way, for every form: `useFormErrors` (`lib/use-form-errors.ts`)
+  with a pure `check…` function beside the form. Every mistake shows at once,
+  each beside its box; focus goes to the first; changing a box clears its error.
+  Never stop at the first mistake, and never put one in a toast that a box can
+  show. A server refusal goes through `readFormProblem`, which finds its box or
+  gives the one message for the whole form. The server's rules are the only
+  rules: a check in the browser saves a trip and says the same words.
+- **Toasts.** One finished toast per component: a new one replaces the last. An
+  error closes when the person leaves the page. The stack sits over the header,
+  never over a page's heading or a form's first boxes.
 - A form that reports through toasts opens in `OfferFormDialog`'s pattern, not a
   modal `<dialog>` — the top layer would hide the toasts. Full-screen sheet on a
   phone, centred panel from `sm`.

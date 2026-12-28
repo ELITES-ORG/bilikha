@@ -15,7 +15,6 @@ import {
   useToast,
 } from '@/components/ui';
 import { useCurrentUser } from '@/features/auth/api';
-import { toFieldErrors } from '@/features/auth/field-errors';
 import {
   OrganizationNotFoundError,
   useHandOver,
@@ -31,6 +30,7 @@ import {
   OrganizationFields,
   type OrganizationFormState,
 } from './OrganizationFields';
+import { checkOrganization, ORGANIZATION_BOXES } from './organization-checks';
 import { OrganizationStatusBadge } from '@/features/organizations/OrganizationStatusBadge';
 import type {
   ManagedOrganization,
@@ -42,7 +42,8 @@ import type { MessageKey } from '@/i18n/catalogs/en';
 import { useT } from '@/i18n/i18n-context';
 import '@/i18n/catalogs/organizations';
 import { Message } from '@/i18n/Message';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem, type FieldErrors } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { pbBottomNav } from '@/lib/bottom-nav';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { subdomainLabel } from '@/features/taxonomy/format';
@@ -183,41 +184,32 @@ function EditSection({ organization }: { organization: ManagedOrganization }) {
   const rejected = organization.status === 'rejected';
   const suspended = organization.status === 'suspended';
   const [form, setForm] = useState(() => toForm(organization));
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   function onUpdate<K extends keyof OrganizationFormState>(key: K, value: OrganizationFormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+    clearError(key);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
 
     const payload = changes(toForm(organization), form, isFounder);
     if (Object.keys(payload).length === 0) {
-      setFormError(t('organizations.manage.edit.nothingChanged'));
+      showProblem({ fieldErrors: {}, formError: t('organizations.manage.edit.nothingChanged') });
       return;
     }
-    if (isFounder && !form.primarySubdomainSlug) {
-      setFieldErrors({ subdomainSlugs: t('organizations.fields.craftsRequired') });
-      return;
+    const problems: FieldErrors = {};
+    for (const [box, message] of Object.entries(checkOrganization(form, isFounder))) {
+      problems[box] = t(message);
     }
+    if (showErrors(problems)) return;
 
     try {
       await update.mutateAsync(payload);
       toast.success(t(rejected ? 'organizations.manage.edit.resubmitted' : 'organizations.manage.edit.saved'));
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) setFieldErrors(mapped);
-      else setFormError(toApiError(error).message);
+      showProblem(readFormProblem(error, ORGANIZATION_BOXES));
     }
   }
 
@@ -235,7 +227,12 @@ function EditSection({ organization }: { organization: ManagedOrganization }) {
           }
         />
       </p>
-      <form onSubmit={(event) => void onSubmit(event)} className="mt-6 space-y-6" noValidate>
+      <form
+        ref={formRef}
+        onSubmit={(event) => void onSubmit(event)}
+        className="mt-6 space-y-6"
+        noValidate
+      >
         {formError && (
           <p className={formErrorClass} role="alert">
             {formError}
@@ -432,13 +429,11 @@ function InviteSection({ organization }: { organization: ManagedOrganization }) 
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<'member' | 'co_founder'>('member');
   const [title, setTitle] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
+    showErrors({});
     try {
       const result = await invite.mutateAsync({ username, role, title: title || undefined });
       toast.success(t(result.refreshed ? 'organizations.manage.invite.resent' : 'organizations.manage.invite.sent'));
@@ -446,9 +441,7 @@ function InviteSection({ organization }: { organization: ManagedOrganization }) 
       setTitle('');
       setRole('member');
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) setFieldErrors(mapped);
-      else setFormError(toApiError(error).message);
+      showProblem(readFormProblem(error, ['username', 'title']));
     }
   }
 
@@ -460,7 +453,12 @@ function InviteSection({ organization }: { organization: ManagedOrganization }) 
       <p className="mt-2 text-sm text-ink-muted">
         <Message k="organizations.manage.invite.intro" />
       </p>
-      <form onSubmit={(event) => void onSubmit(event)} className="mt-6 space-y-5" noValidate>
+      <form
+        ref={formRef}
+        onSubmit={(event) => void onSubmit(event)}
+        className="mt-6 space-y-5"
+        noValidate
+      >
         {formError && (
           <p className={formErrorClass} role="alert">
             {formError}
@@ -473,7 +471,10 @@ function InviteSection({ organization }: { organization: ManagedOrganization }) 
           autoCorrect="off"
           spellCheck={false}
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) => {
+            setUsername(event.target.value);
+            clearError('username');
+          }}
           error={fieldErrors.username}
         />
         {/* Only the founder may make someone a co-founder (ADR 0054). */}
@@ -495,7 +496,10 @@ function InviteSection({ organization }: { organization: ManagedOrganization }) 
           hint={t('organizations.manage.invite.titleHint')}
           maxLength={60}
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            clearError('title');
+          }}
           error={fieldErrors.title}
         />
         <Button

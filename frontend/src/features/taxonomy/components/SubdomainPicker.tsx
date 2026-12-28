@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useCreativeDomains } from '@/features/taxonomy/api';
 import { Badge } from '@/components/ui';
@@ -14,6 +14,8 @@ export interface SubdomainPickerProps {
 }
 
 export function SubdomainPicker({ selected, primary, onChange, error }: SubdomainPickerProps) {
+  const labelId = useId();
+  const errorId = useId();
   const domains = useCreativeDomains();
   const [openSlugs, setOpenSlugs] = useState<Set<string>>(new Set());
 
@@ -54,9 +56,18 @@ export function SubdomainPicker({ selected, primary, onChange, error }: Subdomai
   const atLimit = selected.length >= MAX_SELECTED;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={error ? errorId : undefined}
+      // Where the form goes when this is the first thing wrong (use-form-errors).
+      data-invalid={error ? true : undefined}
+      className="flex flex-col gap-3"
+    >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-ink">What you do</p>
+        <p id={labelId} className="text-sm font-medium text-ink">
+          What you do
+        </p>
         <Badge tone={selected.length > 0 ? 'brand' : 'neutral'}>
           {selected.length} of {MAX_SELECTED} selected
         </Badge>
@@ -165,7 +176,11 @@ export function SubdomainPicker({ selected, primary, onChange, error }: Subdomai
         </fieldset>
       )}
 
-      {error && <p className="text-xs text-danger-700">{error}</p>}
+      {error && (
+        <p id={errorId} className="text-xs text-danger-700">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

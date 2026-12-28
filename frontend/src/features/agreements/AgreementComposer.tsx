@@ -1,9 +1,17 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Input, useToast } from '@/components/ui';
 import { PesoInput } from '@/features/offers/PesoInput';
-import { toFieldErrors } from '@/features/auth/field-errors';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { centavosToPesoInput, formatPesos, pesoInputToCentavos } from '@/lib/money';
+import {
+  agreementBox,
+  checkAgreement,
+  priceBox,
+  serviceBox,
+  type AgreementValues,
+  type LineDraft,
+} from './agreement-checks';
 import { useIssueAgreement } from './api';
 import { durationLine, endDateOf, formatDate, todayAsDateInput } from './format';
 import type { Agreement, IssueAgreementPayload } from './types';
@@ -11,15 +19,7 @@ import type { Agreement, IssueAgreementPayload } from './types';
 /** Matches the server's cap; thirty services is generous for one package. */
 const LINE_LIMIT = 30;
 
-type LineDraft = { key: number; description: string; price: string };
-
-type ComposerState = {
-  packageTitle: string;
-  notes: string;
-  startDate: string;
-  durationDays: string;
-  lines: LineDraft[];
-};
+type ComposerState = AgreementValues & { notes: string };
 
 function blankState(): ComposerState {
   return {
@@ -77,8 +77,7 @@ export function AgreementComposer({
   const [form, setForm] = useState<ComposerState>(() =>
     supersedes ? stateFrom(supersedes) : blankState(),
   );
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   const durationDays = Number(form.durationDays);
   // Both worked out here, for the eye only. Neither is ever sent: the server
@@ -94,12 +93,7 @@ export function AgreementComposer({
 
   function update<K extends keyof ComposerState>(key: K, value: ComposerState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key as string]) return current;
-      const next = { ...current };
-      delete next[key as string];
-      return next;
-    });
+    clearError(key);
   }
 
   function updateLine(key: number, patch: Partial<Omit<LineDraft, 'key'>>) {
@@ -107,6 +101,8 @@ export function AgreementComposer({
       ...current,
       lines: current.lines.map((line) => (line.key === key ? { ...line, ...patch } : line)),
     }));
+    clearError(serviceBox(key));
+    clearError(priceBox(key));
   }
 
   function addLine() {
@@ -127,60 +123,24 @@ export function AgreementComposer({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
+    if (showErrors(checkAgreement(form))) return;
 
-    const title = form.packageTitle.trim();
-
-    /*
-     * A row carrying a price but no description used to be dropped here
-     * without a word, because the filter keyed on the description alone — so a
-     * priced service the creative had typed simply vanished from the agreement
-     * they sent. Say so instead.
-     */
-    const pricedButUnnamed = form.lines.filter(
-      (line) => !line.description.trim() && pesoInputToCentavos(line.price) !== undefined,
-    );
-
-    const lineItems = form.lines
-      .filter((line) => line.description.trim().length > 0)
-      .map((line) => ({
-        description: line.description.trim(),
-        priceCentavos: pesoInputToCentavos(line.price) ?? 0,
-      }));
-
-    if (!title) {
-      setFieldErrors({ packageTitle: 'Give the package a title' });
-      return;
-    }
-    if (pricedButUnnamed.length > 0) {
-      setFieldErrors(
-        Object.fromEntries(
-          pricedButUnnamed.map((line) => [`line-${line.key}`, 'Say what this service covers']),
-        ),
-      );
-      setFormError('A service with a price needs a description, or remove it.');
-      return;
-    }
-    if (lineItems.length === 0) {
-      setFormError('Add at least one service saying what the package covers.');
-      return;
-    }
-    if (!form.startDate) {
-      setFieldErrors({ startDate: 'Say when the work starts' });
-      return;
-    }
-    if (form.startDate < todayAsDateInput()) {
-      setFieldErrors({ startDate: 'Choose today or a later date.' });
-      return;
-    }
-    if (!Number.isInteger(durationDays) || durationDays < 1) {
-      setFieldErrors({ durationDays: 'Duration is at least one day' });
-      return;
-    }
+    const sent = form.lines.filter((line) => line.description.trim().length > 0);
+    const lineItems = sent.map((line) => ({
+      description: line.description.trim(),
+      priceCentavos: pesoInputToCentavos(line.price) ?? 0,
+    }));
+    const boxes = [
+      'packageTitle',
+      'startDate',
+      'durationDays',
+      ...sent.flatMap((line) => [serviceBox(line.key), priceBox(line.key)]),
+    ];
+    const read = (error: unknown) =>
+      readFormProblem(error, boxes, (path) => agreementBox(path, sent));
 
     const payload: IssueAgreementPayload = {
-      packageTitle: title,
+      packageTitle: form.packageTitle.trim(),
       ...(form.notes.trim() ? { notes: form.notes.trim() } : {}),
       startDate: form.startDate,
       durationDays,
@@ -191,22 +151,18 @@ export function AgreementComposer({
     try {
       await toast.run('Sending work agreement…', () => issue.mutateAsync(payload), {
         success: supersedes ? 'Updated work agreement sent' : 'Work agreement sent',
-        error: (error) => toApiError(error).message,
+        error: (error) => read(error).formError,
       });
       setForm(blankState());
       onIssued();
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-        return;
-      }
-      setFormError(toApiError(error).message);
+      showProblem(read(error));
     }
   }
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void onSubmit(event)}
       className="space-y-4 rounded-sm border border-hairline bg-surface p-4"
       noValidate
@@ -268,7 +224,7 @@ export function AgreementComposer({
                   maxLength={200}
                   value={line.description}
                   onChange={(event) => updateLine(line.key, { description: event.target.value })}
-                  error={fieldErrors[`line-${line.key}`]}
+                  error={fieldErrors[serviceBox(line.key)]}
                 />
               </div>
               <div className="w-full sm:w-40">
@@ -276,6 +232,7 @@ export function AgreementComposer({
                   label="Price (₱)"
                   value={line.price}
                   onValueChange={(price) => updateLine(line.key, { price })}
+                  error={fieldErrors[priceBox(line.key)]}
                 />
               </div>
             </div>

@@ -34,8 +34,9 @@ a stable contract — see [ADR 0012](../decisions/0012-versioned-api-prefix.md).
 
 | Code | Status | Meaning |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | Request failed schema validation. `details` lists `{ path, message }` per field |
-| `BAD_REQUEST` | 400 | Malformed request |
+| `VALIDATION_ERROR` | 400 | Request failed schema validation. `details` lists `{ path, message }` per field, each `message` a sentence for the person filling in the form |
+| `BAD_REQUEST` | 400 | The request breaks a rule `message` explains, or its body is not readable JSON |
+| `PAYLOAD_TOO_LARGE` | 413 | The JSON body is over 1 MB |
 | `UNAUTHORIZED` | 401 | Authentication required |
 | `FORBIDDEN` | 403 | Authenticated but not permitted |
 | `NOT_FOUND` | 404 | No such resource, or no such route |

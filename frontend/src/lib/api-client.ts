@@ -78,11 +78,15 @@ export function toApiError(error: unknown): Error {
     // Catalogue copy rather than the server's sentence, so it can be translated
     // (ADR 0055). English until a translation exists; screens that know the
     // chosen language explain the gate themselves before it is ever hit.
+    // A failed validation is explained beside each box (lib/form-errors.ts).
+    // Its own sentence, and a server fault's, say nothing a person can use.
     const message =
       code === 'VERIFICATION_PENDING'
         ? en['verification.pending.explain']
-        : (body?.error?.message ?? `Request failed with status ${error.response.status}`);
+        : code === 'VALIDATION_ERROR' || code === 'INTERNAL_SERVER_ERROR'
+          ? en['forms.unexpected']
+          : (body?.error?.message ?? en['forms.unexpected']);
     return new ApiError(message, error.response.status, code, body?.error?.details);
   }
-  return error instanceof Error ? error : new Error('An unexpected error occurred');
+  return error instanceof Error ? error : new Error(en['forms.unexpected']);
 }

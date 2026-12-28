@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { AxiosError } from 'axios';
 import { Button, Input, useToast } from '@/components/ui';
-import { toFieldErrors } from '@/features/auth/field-errors';
 import { toApiError } from '@/lib/api-client';
+import { readFormProblem, type FormProblem } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { useChangePassword } from './api';
 
 interface PasswordFormState {
@@ -17,27 +18,28 @@ const EMPTY_FORM: PasswordFormState = {
   confirmPassword: '',
 };
 
+/** A wrong current password is a 401 with no box named, so name it here. */
+function readProblem(error: unknown): FormProblem {
+  if (error instanceof AxiosError && error.response?.status === 401) {
+    return { fieldErrors: { currentPassword: toApiError(error).message }, formError: null };
+  }
+  return readFormProblem(error, Object.keys(EMPTY_FORM));
+}
+
 export function PasswordForm() {
   const toast = useToast();
   const changePassword = useChangePassword();
   const [form, setForm] = useState<PasswordFormState>(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   function update(key: keyof PasswordFormState, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+    clearError(key);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
+    showErrors({});
 
     try {
       await toast.run(
@@ -48,23 +50,11 @@ export function PasswordForm() {
         },
         {
           success: 'Password changed. Your other devices were signed out.',
-          error: (error) =>
-            Object.keys(toFieldErrors(error)).length > 0
-              ? 'Check the highlighted fields'
-              : toApiError(error).message,
+          error: (error) => readProblem(error).formError,
         },
       );
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-        return;
-      }
-      if (error instanceof AxiosError && error.response?.status === 401) {
-        setFieldErrors({ currentPassword: toApiError(error).message });
-        return;
-      }
-      setFormError(toApiError(error).message);
+      showProblem(readProblem(error));
     }
   }
 
@@ -72,7 +62,12 @@ export function PasswordForm() {
     !form.currentPassword || !form.newPassword || !form.confirmPassword;
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
+    <form
+      ref={formRef}
+      onSubmit={(event) => void onSubmit(event)}
+      className="space-y-4"
+      noValidate
+    >
       {formError && (
         <p
           className="rounded-md border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700"

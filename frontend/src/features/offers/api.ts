@@ -204,7 +204,8 @@ export async function getPublished(id: string): Promise<PublishedOfferDetail> {
     const { data } = await apiClient.get<ApiResponse<PublishedOfferDetail>>(`/offers/${id}`);
     return data.data;
   } catch (error) {
-    if (error instanceof AxiosError && error.response?.status === 404) {
+    // 400 is an address that is not an offer's id at all: a mistyped link.
+    if (error instanceof AxiosError && [400, 404].includes(error.response?.status ?? 0)) {
       throw new OfferNotFoundError();
     }
     throw toApiError(error);

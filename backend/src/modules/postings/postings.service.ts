@@ -344,7 +344,7 @@ export async function updatePosting(userId: string, postingId: string, input: Pa
     && budgetMaxCentavos != null
     && budgetMinCentavos > budgetMaxCentavos
   ) {
-    throw AppError.badRequest('Maximum must be at least the minimum', {
+    throw AppError.badRequest('The highest price must be the same as the lowest, or more.', {
       field: 'budgetMaxCentavos',
     });
   }

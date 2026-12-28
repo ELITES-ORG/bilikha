@@ -26,6 +26,8 @@ export const filOrganizations: Catalog = {
   'organizations.fields.crafts': '',
   'organizations.fields.craftsLimit': '',
   'organizations.fields.craftsFounderOnly': '',
+  'organizations.fields.nameRequired': '',
+  'organizations.fields.municipalityRequired': '',
   'organizations.fields.craftsRequired': '',
   'organizations.found.eyebrow': '',
   'organizations.found.heading': '',

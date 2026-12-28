@@ -42,6 +42,15 @@ describe('toApiError', () => {
     expect(error.message).toBe(en['verification.pending.explain']);
   });
 
+  it.each([
+    [400, 'VALIDATION_ERROR', 'The request payload failed validation'],
+    [500, 'INTERNAL_SERVER_ERROR', 'column "x" does not exist'],
+  ])('never shows the sentence behind a %i %s', (status, code, message) => {
+    expect(toApiError(answered(status, { error: { code, message } })).message).toBe(
+      en['forms.unexpected'],
+    );
+  });
+
   it('keeps the connection wording for a request that never got an answer', () => {
     const offline = toApiError(new AxiosError('Network Error', 'ERR_NETWORK'));
     const slow = toApiError(new AxiosError('timeout', 'ECONNABORTED'));

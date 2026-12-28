@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '@/features/auth/api';
-import { toFieldErrors } from '@/features/auth/field-errors';
+import { checkCrafts, CRAFT_BOXES } from '@/features/me/profile-checks';
 import { useCreateOwnProfile, useOwnProfile } from '@/features/me/api';
 import {
   ProfileCraftFields,
@@ -10,7 +10,8 @@ import {
 import type { CreateProfilePayload } from '@/features/me/types';
 import { ProfileSetupSkeleton } from '@/components/page-skeleton/parts';
 import { Button, Container, Eyebrow } from '@/components/ui';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { safeReturnPath, withNextParam } from '@/lib/return-path';
 import { BrowseOnlyNote } from '@/features/verification/BrowseOnlyNote';
 import { useVerificationGate } from '@/features/verification/useVerificationGate';
@@ -37,8 +38,7 @@ export function ProfileSetupPage() {
   const { browseOnly } = useVerificationGate();
 
   const [form, setForm] = useState<ProfileCraftFormState>(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   /**
    * Show the display name already matching the username, rather than an empty
@@ -57,26 +57,12 @@ export function ProfileSetupPage() {
 
   function update<K extends keyof ProfileCraftFormState>(key: K, value: ProfileCraftFormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+    clearError(key);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
-
-    if (!form.primarySubdomainSlug) {
-      setFieldErrors({
-        subdomainSlugs: 'Choose at least one',
-        primarySubdomainSlug: 'Choose a primary',
-      });
-      return;
-    }
+    if (showErrors(checkCrafts(form))) return;
 
     const payload: CreateProfilePayload = {
       displayName: form.displayName || undefined,
@@ -90,12 +76,7 @@ export function ProfileSetupPage() {
       await createProfile.mutateAsync(payload);
       void navigate(withNextParam('/welcome/submitted', next || null));
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-      } else {
-        setFormError(toApiError(error).message);
-      }
+      showProblem(readFormProblem(error, CRAFT_BOXES));
     }
   }
 
@@ -146,7 +127,12 @@ export function ProfileSetupPage() {
           {/* Before the form, not under it: nobody should fill in what cannot be sent. */}
           {browseOnly && <BrowseOnlyNote className="mt-6" />}
 
-          <form onSubmit={(event) => void onSubmit(event)} className="mt-10 space-y-8" noValidate>
+          <form
+            ref={formRef}
+            onSubmit={(event) => void onSubmit(event)}
+            className="mt-10 space-y-8"
+            noValidate
+          >
             {formError && (
               <p
                 className="rounded-md border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700"
@@ -169,6 +155,8 @@ export function ProfileSetupPage() {
                   subdomainSlugs: selected,
                   primarySubdomainSlug: primary ?? '',
                 }));
+                clearError('subdomainSlugs');
+                clearError('primarySubdomainSlug');
               }}
             />
 

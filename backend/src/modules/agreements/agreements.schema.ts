@@ -9,20 +9,20 @@ function todayInManila(): string {
 
 /** Integer centavos, never pesos and never a float (ADR 0029). */
 const lineItemSchema = z.object({
-  description: z.string().trim().min(1, 'Say what this service covers').max(200),
+  description: z.string().trim().min(1, 'Say what this service covers.').max(200),
   priceCentavos: z.number().int('Prices are whole centavos').min(0).max(2_000_000_000),
 });
 
 export const issueAgreementSchema = z.object({
-  packageTitle: z.string().trim().min(1, 'Give the package a title').max(120),
+  packageTitle: z.string().trim().min(1, 'Give the package a title.').max(120),
   notes: z.string().trim().max(2000).optional(),
   startDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-10-03')
     .refine((date) => date >= todayInManila(), 'Choose today or a later date.'),
-  durationDays: z.coerce.number().int().min(1, 'Duration is at least one day').max(3650),
+  durationDays: z.coerce.number().int().min(1, 'Duration is at least one day.').max(3650, 'Duration is at most 3,650 days.'),
   // Thirty is generous for a package and still caps what one request can write.
-  lineItems: z.array(lineItemSchema).min(1, 'Add at least one service').max(30),
+  lineItems: z.array(lineItemSchema).min(1, 'Add at least one service.').max(30),
   supersedesId: agreementIdSchema.optional(),
 });
 

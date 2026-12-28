@@ -3,18 +3,29 @@ import { UPLOAD_LIMITS } from '../media/media.limits.js';
 import { OFFER_LIMIT } from './offers.service.js';
 import { searchQueryField } from '../search/search.schema.js';
 
+// 100_000_000 centavos is ₱1,000,000. The ceiling is not about realism, it
+// stops a typo putting a nine-digit price on the directory - so it needs a
+// message a person can act on rather than Zod's default.
+const priceField = z
+  .number({ message: 'Enter an amount in pesos.' })
+  .int('Enter an amount in pesos.')
+  .positive('Enter an amount above zero.')
+  .max(100_000_000, 'Enter ₱1,000,000 or less.');
+
 const offerFields = {
-  title: z.string().trim().min(3).max(80),
-  subdomainSlug: z.string().trim().min(1),
-  description: z.string().trim().max(2000).optional()
+  title: z
+    .string({ message: 'Give it a title of at least 3 characters.' })
+    .trim()
+    .min(3, 'Give it a title of at least 3 characters.')
+    .max(80, 'Use 80 characters or fewer.'),
+  subdomainSlug: z
+    .string({ message: 'Choose a sub-domain.' })
+    .trim()
+    .min(1, 'Choose a sub-domain.'),
+  description: z.string().trim().max(2000, 'Use 2,000 characters or fewer.').optional()
     .or(z.literal('').transform(() => undefined)),
-  // 100_000_000 centavos is ₱1,000,000. The ceiling is not about realism, it
-  // stops a typo putting a nine-digit price on the directory - so it needs a
-  // message a person can act on rather than Zod's default.
-  priceMinCentavos: z.number().int().positive()
-    .max(100_000_000, 'Price must be ₱1,000,000 or less').optional(),
-  priceMaxCentavos: z.number().int().positive()
-    .max(100_000_000, 'Price must be ₱1,000,000 or less').optional(),
+  priceMinCentavos: priceField.optional(),
+  priceMaxCentavos: priceField.optional(),
 };
 
 const validPriceRange = (data: {
@@ -28,7 +39,7 @@ export const offerBodySchema = z
   .object(offerFields)
   .refine(validPriceRange, {
     path: ['priceMaxCentavos'],
-    message: 'Maximum must be at least the minimum',
+    message: 'The highest price must be the same as the lowest, or more.',
   });
 
 /**
@@ -40,7 +51,7 @@ export const offerBodySchema = z
 const patchDescription = z
   .string()
   .trim()
-  .max(2000)
+  .max(2000, 'Use 2,000 characters or fewer.')
   .nullable()
   .optional()
   .transform((value) => (value === '' ? null : value));
@@ -56,7 +67,7 @@ export const patchOfferBodySchema = z
   .refine((data) => Object.keys(data).length > 0, { message: 'At least one field is required' })
   .refine(validPriceRange, {
     path: ['priceMaxCentavos'],
-    message: 'Maximum must be at least the minimum',
+    message: 'The highest price must be the same as the lowest, or more.',
   });
 
 export const offerIdSchema = z.string().uuid('Invalid offer id');

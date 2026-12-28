@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useId, useMemo } from 'react';
 
 /**
  * Split from Toast.tsx so that file exports only components, which is what
@@ -16,15 +16,32 @@ export type ToastApi = {
   run: <T>(
     pendingMessage: string,
     work: () => Promise<T>,
-    // success may depend on what the work returned, for wording that fits it.
-    options?: { success?: string | ((result: T) => string); error?: (error: unknown) => string },
+    options?: {
+      /** May depend on what the work returned, for wording that fits it. */
+      success?: string | ((result: T) => string);
+      /** `null` closes the toast: the form already says it beside a box. */
+      error?: (error: unknown) => string | null;
+    },
   ) => Promise<T>;
 };
 
-export const ToastContext = createContext<ToastApi | null>(null);
+export type ToastHost = {
+  /** The toasts of one component, which replace each other. */
+  forOwner: (owner: string) => ToastApi;
+  /** Closes the errors of the page being left. */
+  leavePage: () => void;
+};
+
+export const ToastContext = createContext<ToastHost | null>(null);
+
+export function useToastHost(): ToastHost {
+  const host = useContext(ToastContext);
+  if (!host) throw new Error('useToast must be used inside a <ToastProvider>');
+  return host;
+}
 
 export function useToast(): ToastApi {
-  const api = useContext(ToastContext);
-  if (!api) throw new Error('useToast must be used inside a <ToastProvider>');
-  return api;
+  const host = useToastHost();
+  const owner = useId();
+  return useMemo(() => host.forOwner(owner), [host, owner]);
 }

@@ -32,6 +32,8 @@ export const enOrganizations = {
   'organizations.fields.crafts': 'Crafts',
   'organizations.fields.craftsLimit': 'From at most two areas of work.',
   'organizations.fields.craftsFounderOnly': 'Only the founder changes the crafts.',
+  'organizations.fields.nameRequired': 'Give it a name of at least 2 characters.',
+  'organizations.fields.municipalityRequired': 'Choose a municipality.',
   'organizations.fields.craftsRequired': 'Choose at least one craft and mark one as primary.',
   'organizations.found.eyebrow': 'New organisation',
   'organizations.found.heading': 'Found an organisation',

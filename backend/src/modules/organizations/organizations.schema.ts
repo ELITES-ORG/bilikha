@@ -7,20 +7,23 @@ import { z } from 'zod';
  * each sub-domain belongs to (ADR 0054).
  */
 const craftFields = {
-  subdomainSlugs: z.array(z.string().trim().min(1)).min(1, 'Choose at least one craft').max(5),
-  primarySubdomainSlug: z.string().trim().min(1),
+  subdomainSlugs: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Choose at least one craft.')
+    .max(5, 'Choose at most 5 crafts.'),
+  primarySubdomainSlug: z.string().trim().min(1, 'Choose the primary craft.'),
 };
 
 const primaryAmongSelected = {
   path: ['primarySubdomainSlug'] as (string | number)[],
-  message: 'The primary must be one of your selected crafts',
+  message: 'The primary craft must be one you selected.',
 };
 
 export const foundOrganizationSchema = z
   .object({
-    name: z.string().trim().min(2, 'At least 2 characters').max(80),
+    name: z.string().trim().min(2, 'Give it a name of at least 2 characters.').max(80),
     bio: z.string().trim().max(1000).optional().or(z.literal('').transform(() => undefined)),
-    municipalitySlug: z.string().trim().min(1, 'Select a municipality'),
+    municipalitySlug: z.string().trim().min(1, 'Choose a municipality.'),
     ...craftFields,
   })
   .refine((d) => d.subdomainSlugs.includes(d.primarySubdomainSlug), primaryAmongSelected);
@@ -32,9 +35,14 @@ export const foundOrganizationSchema = z
  */
 export const updateOrganizationSchema = z
   .object({
-    name: z.string().trim().min(2).max(80).optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Give it a name of at least 2 characters.')
+      .max(80)
+      .optional(),
     bio: z.string().trim().max(1000).nullable().optional(),
-    municipalitySlug: z.string().trim().min(1).optional(),
+    municipalitySlug: z.string().trim().min(1, 'Choose a municipality.').optional(),
     subdomainSlugs: craftFields.subdomainSlugs.optional(),
     primarySubdomainSlug: craftFields.primarySubdomainSlug.optional(),
   })
@@ -69,7 +77,7 @@ export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
  * not invited into (ADR 0054).
  */
 export const inviteSchema = z.object({
-  username: z.string().trim().min(1, 'Enter a username'),
+  username: z.string().trim().min(1, 'Enter a username.'),
   role: z.enum(['member', 'co_founder']).default('member'),
   title: z.string().trim().max(60).optional().or(z.literal('').transform(() => undefined)),
 });
