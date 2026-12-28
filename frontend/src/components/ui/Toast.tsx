@@ -9,15 +9,8 @@ import {
 import { createPortal } from 'react-dom';
 import { Check, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { ToastContext, type ToastApi } from './toast-context';
-
-type ToastTone = 'pending' | 'success' | 'error';
-
-type ToastItem = {
-  id: number;
-  tone: ToastTone;
-  message: string;
-};
+import { ToastContext, type ToastHost } from './toast-context';
+import { addToast, leavePage, type ToastItem, type ToastTone } from './toast-list';
 
 /**
  * Pending toasts are dismissed by the work finishing, not by a clock. Errors
@@ -65,10 +58,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 
   const push = useCallback(
-    (tone: ToastTone, message: string) => {
+    (owner: string, tone: ToastTone, message: string) => {
       const id = nextId.current;
       nextId.current += 1;
-      setToasts((current) => [...current, { id, tone, message }]);
+      setToasts((current) => addToast(current, { id, owner, tone, message }));
       schedule(id, tone);
       return id;
     },
@@ -94,37 +87,41 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const api = useMemo<ToastApi>(
+  const host = useMemo<ToastHost>(
     () => ({
-      success: (message) => {
-        push('success', message);
-      },
-      error: (message) => {
-        push('error', message);
-      },
-      async run(pendingMessage, work, options) {
-        const id = push('pending', pendingMessage);
-        try {
-          const result = await work();
-          const success = options?.success;
-          settle(id, 'success', (typeof success === 'function' ? success(result) : success) ?? 'Done');
-          return result;
-        } catch (error) {
-          const message = options?.error
-            ? options.error(error)
-            : error instanceof Error
-              ? error.message
-              : 'Something went wrong.';
-          settle(id, 'error', message);
-          throw error;
-        }
-      },
+      forOwner: (owner) => ({
+        success: (message) => {
+          push(owner, 'success', message);
+        },
+        error: (message) => {
+          push(owner, 'error', message);
+        },
+        async run(pendingMessage, work, options) {
+          const id = push(owner, 'pending', pendingMessage);
+          try {
+            const result = await work();
+            const success = options?.success;
+            settle(id, 'success', (typeof success === 'function' ? success(result) : success) ?? 'Done');
+            return result;
+          } catch (error) {
+            const message = options?.error
+              ? options.error(error)
+              : error instanceof Error
+                ? error.message
+                : 'Something went wrong. Please try again.';
+            if (message === null) dismiss(id);
+            else settle(id, 'error', message);
+            throw error;
+          }
+        },
+      }),
+      leavePage: () => setToasts(leavePage),
     }),
-    [push, settle],
+    [push, settle, dismiss],
   );
 
   return (
-    <ToastContext.Provider value={api}>
+    <ToastContext.Provider value={host}>
       {children}
       <Toaster toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>
@@ -148,18 +145,18 @@ function Toaster({
      * message near where the eye already is after pressing a button part-way
      * down a form, rather than in a corner.
      *
-     * Offset below the sticky header (and the staging banner, where there is
-     * one) so it never covers the logo or the nav, plus the safe-area inset
-     * for a notch. pointer-events-none on the stack so the empty area either
-     * side never blocks the page.
+     * Over the sticky header (below the staging banner, where there is one),
+     * so it covers neither the page's heading nor the first boxes of a form.
+     * The header is out of reach for a few seconds at most, and the toast can
+     * be dismissed. The safe-area inset is for a notch. pointer-events-none on
+     * the stack so the empty area either side never blocks the page.
      */
     <div
       className={cn(
         'pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4',
-        'top-[calc(var(--staging-banner-h)+4rem+env(safe-area-inset-top,0px)+0.75rem)]',
-        // Landscape phones: the header and banner scroll away (`short:static`),
-        // so there is nothing to clear — sit at the top, not a third of the way down.
-        'short:top-[calc(env(safe-area-inset-top,0px)+0.75rem)]',
+        'top-[calc(var(--staging-banner-h)+env(safe-area-inset-top,0px)+0.5rem)]',
+        // Landscape phones: the banner scrolls away too, so there is nothing to clear.
+        'short:top-[calc(env(safe-area-inset-top,0px)+0.5rem)]',
       )}
       aria-live="polite"
     >

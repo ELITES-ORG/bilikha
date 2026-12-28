@@ -479,7 +479,7 @@ async function applyOfferEdit(
     && next.priceMaxCentavos != null
     && next.priceMinCentavos > next.priceMaxCentavos
   ) {
-    throw AppError.badRequest('Maximum must be at least the minimum', {
+    throw AppError.badRequest('The highest price must be the same as the lowest, or more.', {
       field: 'priceMaxCentavos',
     });
   }

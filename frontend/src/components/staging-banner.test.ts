@@ -88,10 +88,10 @@ describe('the layout makes room for the staging banner', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('every notice fixed below the header is offset by it', () => {
-    for (const suffix of ['/ui/Toast.tsx', '/NewBuildNotice.tsx']) {
-      expect(sourceOf(suffix), suffix).toContain('top-[calc(var(--staging-banner-h)+4rem');
-    }
+  it('every notice fixed to the top is offset by it', () => {
+    // Below the header. Toasts sit over the header, so only below the banner.
+    expect(sourceOf('/NewBuildNotice.tsx')).toContain('top-[calc(var(--staging-banner-h)+4rem');
+    expect(sourceOf('/ui/Toast.tsx')).toContain('top-[calc(var(--staging-banner-h)+env(');
   });
 
   it('no full-height screen inside the app uses the raw viewport height', () => {

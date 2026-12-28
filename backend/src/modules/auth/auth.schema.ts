@@ -4,76 +4,104 @@ import { z } from 'zod';
  *  Peña, D'Souza. An ASCII-only rule rejects real people. */
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'\-. ]*$/u;
 
-export const nameField = z
-  .string()
-  .trim()
-  .min(1, 'Required')
-  .max(80, 'Must be 80 characters or fewer')
-  .regex(NAME_PATTERN, 'Use letters, spaces, hyphens and apostrophes only');
+const nameField = (missing: string) =>
+  z
+    .string({ message: missing })
+    .trim()
+    .min(1, missing)
+    .max(80, 'Use 80 characters or fewer.')
+    .regex(NAME_PATTERN, 'Use letters, spaces, hyphens and apostrophes only.');
+
+export const firstNameField = nameField('Enter your first name.');
+export const lastNameField = nameField('Enter your last name.');
 
 export const optionalNameField = z
   .string()
   .trim()
-  .max(80)
-  .regex(NAME_PATTERN, 'Use letters, spaces, hyphens and apostrophes only')
+  .max(80, 'Use 80 characters or fewer.')
+  .regex(NAME_PATTERN, 'Use letters, spaces, hyphens and apostrophes only.')
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+
+export const suffixField = z
+  .string()
+  .trim()
+  .max(12, 'Use 12 characters or fewer.')
   .optional()
   .or(z.literal('').transform(() => undefined));
 
 export const usernameField = z
-  .string()
+  .string({ message: 'Choose a username.' })
   .trim()
-  .min(3, 'At least 3 characters')
-  .max(30, 'At most 30 characters')
+  .min(1, 'Choose a username.')
+  .min(3, 'Use at least 3 characters.')
+  .max(30, 'Use 30 characters or fewer.')
   .regex(
     /^[a-zA-Z0-9](?:[a-zA-Z0-9._]*[a-zA-Z0-9])?$/,
-    'Letters, numbers, dots and underscores only; must start and end with a letter or number',
+    'Use letters, numbers, dots and underscores only. Start and end with a letter or number.',
   )
   .refine((value) => !value.includes('..') && !value.includes('__'), {
-    message: 'No repeated dots or underscores',
+    message: 'Do not repeat dots or underscores.',
   });
 
 /** Length beats composition rules — NIST SP 800-63B. No forced symbol classes. */
 export const passwordField = z
-  .string()
-  .min(10, 'At least 10 characters')
-  .max(128, 'At most 128 characters');
+  .string({ message: 'Choose a password.' })
+  .min(1, 'Choose a password.')
+  .min(10, 'Use at least 10 characters.')
+  .max(128, 'Use 128 characters or fewer.');
 
 export const registerSchema = z
   .object({
-    firstName: nameField,
+    firstName: firstNameField,
     middleName: optionalNameField,
-    lastName: nameField,
-    suffix: z.string().trim().max(12).optional().or(z.literal('').transform(() => undefined)),
+    lastName: lastNameField,
+    suffix: suffixField,
     username: usernameField,
-    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(254),
-    phone: z.string().trim().min(1, 'Required'),
-    birthDate: z.coerce.date({ message: 'Enter a valid date' }),
-    municipalitySlug: z.string().trim().min(1, 'Select a municipality'),
-    barangaySlug: z.string().trim().min(1, 'Select a barangay'),
+    email: z
+      .string({ message: 'Enter your email address.' })
+      .trim()
+      .toLowerCase()
+      .min(1, 'Enter your email address.')
+      .email('Enter a valid email address.')
+      .max(254, 'Use 254 characters or fewer.'),
+    phone: z
+      .string({ message: 'Enter your phone number.' })
+      .trim()
+      .min(1, 'Enter your phone number.'),
+    birthDate: z.coerce.date({ message: 'Enter your date of birth.' }),
+    municipalitySlug: z
+      .string({ message: 'Select a municipality.' })
+      .trim()
+      .min(1, 'Select a municipality.'),
+    barangaySlug: z
+      .string({ message: 'Select a barangay.' })
+      .trim()
+      .min(1, 'Select a barangay.'),
     password: passwordField,
-    confirmPassword: z.string(),
-    privacyConsent: z.literal(true, { message: 'You must accept the privacy notice' }),
-    termsAccepted: z.literal(true, { message: 'You must accept the terms' }),
+    confirmPassword: z.string({ message: 'Type your password again.' }),
+    privacyConsent: z.literal(true, { message: 'You must accept the privacy notice.' }),
+    termsAccepted: z.literal(true, { message: 'You must accept the terms.' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords do not match',
+    message: 'The passwords do not match.',
   })
   .refine((data) => !data.password.toLowerCase().includes(data.username.toLowerCase()), {
     path: ['password'],
-    message: 'Password must not contain your username',
+    message: 'Your password must not contain your username.',
   })
   .refine(
     (data) => {
       const age = (Date.now() - data.birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
       return age >= 18 && age < 120;
     },
-    { path: ['birthDate'], message: 'You must be at least 18 years old to register' },
+    { path: ['birthDate'], message: 'You must be at least 18 years old to register.' },
   );
 
 export const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Required'),
-  password: z.string().min(1, 'Required'),
+  username: z.string().trim().min(1, 'Enter your username.'),
+  password: z.string().min(1, 'Enter your password.'),
 });
 
 /**

@@ -22,9 +22,17 @@ import {
   useUpdatePosting,
 } from '@/features/postings/api';
 import { useCreativeDomains, useMunicipalities } from '@/features/taxonomy/api';
+import {
+  checkPosting,
+  POSTING_BOXES,
+  postingBox,
+  type PostingBox,
+} from '@/features/postings/posting-checks';
+import { useT } from '@/i18n/i18n-context';
 import { centavosToPesoInput, pesoInputToCentavos } from '@/lib/money';
+import { readFormProblem, type FieldErrors } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { pbBottomNav } from '@/lib/bottom-nav';
-import { toApiError } from '@/lib/api-client';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { BrowseOnlyNote } from '@/features/verification/BrowseOnlyNote';
 import { useVerificationGate } from '@/features/verification/useVerificationGate';
@@ -34,6 +42,7 @@ export function PostingComposePage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const toast = useToast();
+  const t = useT();
   const existing = usePosting(isEdit ? id : undefined);
   const create = useCreatePosting();
   const update = useUpdatePosting(id ?? '');
@@ -51,6 +60,7 @@ export function PostingComposePage() {
   const [budgetMax, setBudgetMax] = useState('');
   const [expiresInDays, setExpiresInDays] = useState('30');
   const [hydrated, setHydrated] = useState(!isEdit);
+  const { formRef, fieldErrors, showProblem, showErrors, clearError } = useFormErrors();
 
   const selectedDomain = useMemo(
     () => domains.data?.find((d) => d.slug === domainSlug),
@@ -76,31 +86,35 @@ export function PostingComposePage() {
     return <NotFoundPage />;
   }
 
+  /** A box's setter that also clears what was wrong with it. */
+  function changing(set: (next: string) => void, ...boxes: PostingBox[]) {
+    return (next: string) => {
+      set(next);
+      boxes.forEach(clearError);
+    };
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
 
     // The form is noValidate now that the sub-domain and municipality controls
     // are listboxes rather than native selects, so the browser no longer
     // enforces any of this.
-    if (title.trim().length < 3) {
-      toast.error('Give the posting a title of at least 3 characters.');
-      return;
-    }
-    if (!subdomainSlug) {
-      toast.error('Choose a sub-domain so the right creatives see this.');
-      return;
-    }
-    if (!municipalitySlug) {
-      toast.error('Choose the municipality where the work is.');
-      return;
-    }
+    const problems = checkPosting({
+      title,
+      domainSlug,
+      subdomainSlug,
+      municipalitySlug,
+      budgetMin,
+      budgetMax,
+      expiresInDays: isEdit ? null : expiresInDays,
+    });
+    const found: FieldErrors = {};
+    for (const [box, key] of Object.entries(problems)) found[box] = t(key);
+    if (showErrors(found)) return;
 
     const min = pesoInputToCentavos(budgetMin);
     const max = pesoInputToCentavos(budgetMax);
-    if (min != null && max != null && min > max) {
-      toast.error('Maximum budget must be at least the minimum.');
-      return;
-    }
 
     const payload = {
       title: title.trim(),
@@ -121,13 +135,15 @@ export function PostingComposePage() {
         toast.success('Posting updated');
         void navigate(`/postings/${id}`);
       } else {
-        const days = Number(expiresInDays) || 30;
-        await create.mutateAsync({ ...payload, expiresInDays: days });
+        await create.mutateAsync({ ...payload, expiresInDays: Number(expiresInDays) });
         toast.success('Posting published');
         void navigate(`/postings/mine`);
       }
     } catch (err) {
-      toast.error(toApiError(err).message);
+      const problem = readFormProblem(err, POSTING_BOXES, postingBox);
+      // One or the other: a pop-up only for what no box explains.
+      if (problem.formError) toast.error(problem.formError);
+      else showProblem(problem);
     }
   }
 
@@ -154,14 +170,20 @@ export function PostingComposePage() {
 
           {!loadingForm && !browseOnly && (
             <Card as="section" className="mt-8 p-5 sm:p-8">
-              <form onSubmit={(e) => void onSubmit(e)} className="space-y-6" noValidate>
+              <form
+                ref={formRef}
+                onSubmit={(e) => void onSubmit(e)}
+                className="space-y-6"
+                noValidate
+              >
                 <Input
                   label="Title"
                   required
                   minLength={3}
                   maxLength={80}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => changing(setTitle, 'title')(e.target.value)}
+                  error={fieldErrors.title}
                 />
 
                 <Select
@@ -172,7 +194,10 @@ export function PostingComposePage() {
                   onValueChange={(next) => {
                     setDomainSlug(next);
                     setSubdomainSlug('');
+                    clearError('domainSlug');
+                    clearError('subdomainSlug');
                   }}
+                  error={fieldErrors.domainSlug}
                   options={(domains.data ?? []).map((d) => ({ value: d.slug, label: d.name }))}
                 />
 
@@ -182,7 +207,8 @@ export function PostingComposePage() {
                   value={subdomainSlug}
                   placeholder="Choose a sub-domain"
                   disabled={!selectedDomain}
-                  onValueChange={setSubdomainSlug}
+                  onValueChange={changing(setSubdomainSlug, 'subdomainSlug')}
+                  error={fieldErrors.subdomainSlug}
                   options={(selectedDomain?.subdomains ?? []).map((sd) => ({
                     value: sd.slug,
                     label: sd.name,
@@ -194,7 +220,8 @@ export function PostingComposePage() {
                   required
                   value={municipalitySlug}
                   placeholder="Choose a municipality"
-                  onValueChange={setMunicipalitySlug}
+                  onValueChange={changing(setMunicipalitySlug, 'municipalitySlug')}
+                  error={fieldErrors.municipalitySlug}
                   options={(municipalities.data ?? []).map((m) => ({
                     value: m.slug,
                     label: m.name,
@@ -206,14 +233,25 @@ export function PostingComposePage() {
                   maxLength={2000}
                   rows={5}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => changing(setDescription, 'description')(e.target.value)}
+                  error={fieldErrors.description}
                 />
 
                 <fieldset className="grid gap-3">
                   <legend className="text-sm font-semibold text-ink">Budget (optional)</legend>
                   <div className="grid grid-cols-2 gap-3">
-                    <PesoInput label="Minimum" value={budgetMin} onValueChange={setBudgetMin} />
-                    <PesoInput label="Maximum" value={budgetMax} onValueChange={setBudgetMax} />
+                    <PesoInput
+                      label="Minimum"
+                      value={budgetMin}
+                      onValueChange={changing(setBudgetMin, 'budgetMin', 'budgetMax')}
+                      error={fieldErrors.budgetMin}
+                    />
+                    <PesoInput
+                      label="Maximum"
+                      value={budgetMax}
+                      onValueChange={changing(setBudgetMax, 'budgetMax')}
+                      error={fieldErrors.budgetMax}
+                    />
                   </div>
                 </fieldset>
 
@@ -225,7 +263,8 @@ export function PostingComposePage() {
                     max={60}
                     required
                     value={expiresInDays}
-                    onChange={(e) => setExpiresInDays(e.target.value)}
+                    onChange={(e) => changing(setExpiresInDays, 'expiresInDays')(e.target.value)}
+                    error={fieldErrors.expiresInDays}
                   />
                 )}
 

@@ -83,6 +83,10 @@ export function LoginPage() {
     setDeclined(null);
     setAppealing(false);
     setAppealSent(false);
+    if (!username.trim() || !password) {
+      setError(message('signIn.empty').text);
+      return;
+    }
     const origin = submitOrigin(event);
 
     try {

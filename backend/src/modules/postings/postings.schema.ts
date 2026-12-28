@@ -1,16 +1,32 @@
 import { z } from 'zod';
 
+const RUN_DAYS = 'Choose between 1 and 60 days.';
+
+const budgetField = z
+  .number({ message: 'Enter an amount in pesos.' })
+  .int('Enter an amount in pesos.')
+  .positive('Enter an amount above zero.')
+  .max(100_000_000, 'Enter ₱1,000,000 or less.');
+
 const postingFields = {
-  title: z.string().trim().min(3).max(80),
-  subdomainSlug: z.string().trim().min(1),
-  municipalitySlug: z.string().trim().min(1),
-  description: z.string().trim().max(2000).optional()
+  title: z
+    .string({ message: 'Give it a title of at least 3 characters.' })
+    .trim()
+    .min(3, 'Give it a title of at least 3 characters.')
+    .max(80, 'Use 80 characters or fewer.'),
+  subdomainSlug: z
+    .string({ message: 'Choose a sub-domain.' })
+    .trim()
+    .min(1, 'Choose a sub-domain.'),
+  municipalitySlug: z
+    .string({ message: 'Choose the municipality where the work is.' })
+    .trim()
+    .min(1, 'Choose the municipality where the work is.'),
+  description: z.string().trim().max(2000, 'Use 2,000 characters or fewer.').optional()
     .or(z.literal('').transform(() => undefined)),
-  budgetMinCentavos: z.number().int().positive()
-    .max(100_000_000, 'Budget must be ₱1,000,000 or less').optional(),
-  budgetMaxCentavos: z.number().int().positive()
-    .max(100_000_000, 'Budget must be ₱1,000,000 or less').optional(),
-  expiresInDays: z.number().int().min(1).max(60).default(30),
+  budgetMinCentavos: budgetField.optional(),
+  budgetMaxCentavos: budgetField.optional(),
+  expiresInDays: z.number({ message: RUN_DAYS }).int(RUN_DAYS).min(1, RUN_DAYS).max(60, RUN_DAYS).default(30),
 };
 
 const validBudgetRange = (data: {
@@ -24,13 +40,13 @@ export const postingBodySchema = z
   .object(postingFields)
   .refine(validBudgetRange, {
     path: ['budgetMaxCentavos'],
-    message: 'Maximum must be at least the minimum',
+    message: 'The highest price must be the same as the lowest, or more.',
   });
 
 const patchDescription = z
   .string()
   .trim()
-  .max(2000)
+  .max(2000, 'Use 2,000 characters or fewer.')
   .nullable()
   .optional()
   .transform((value) => (value === '' ? null : value));
@@ -47,7 +63,7 @@ export const patchPostingBodySchema = z
   .refine((data) => Object.keys(data).length > 0, { message: 'At least one field is required' })
   .refine(validBudgetRange, {
     path: ['budgetMaxCentavos'],
-    message: 'Maximum must be at least the minimum',
+    message: 'The highest price must be the same as the lowest, or more.',
   });
 
 export const postingIdSchema = z.string().uuid('Invalid posting id');

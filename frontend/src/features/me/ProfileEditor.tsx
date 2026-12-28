@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Input, useToast } from '@/components/ui';
 import { useCurrentUser } from '@/features/auth/api';
-import { toFieldErrors } from '@/features/auth/field-errors';
 import { AvatarUploader } from '@/features/media/AvatarUploader';
 import { CoverUploader } from '@/features/media/CoverUploader';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { useUpdateOwnProfile } from './api';
+import { checkProfile, PROFILE_BOXES } from './profile-checks';
 import { ProfileCraftFields, type ProfileCraftFormState } from './ProfileCraftFields';
 import type { OwnProfile, UpdateProfilePayload } from './types';
 
@@ -54,33 +55,18 @@ export function ProfileEditor({ profile }: { profile: OwnProfile }) {
   const updateProfile = useUpdateOwnProfile();
   const [saved, setSaved] = useState<ProfileFormState>(() => toFormState(profile));
   const [form, setForm] = useState<ProfileFormState>(() => toFormState(profile));
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   const unchanged = JSON.stringify(form) === JSON.stringify(saved);
 
   function update<K extends keyof ProfileFormState>(key: K, value: ProfileFormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+    clearError(key);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
-
-    if (!form.primarySubdomainSlug) {
-      setFieldErrors({
-        subdomainSlugs: 'Choose at least one',
-        primarySubdomainSlug: 'Choose a primary',
-      });
-      return;
-    }
+    if (showErrors(checkProfile(form))) return;
 
     try {
       await toast.run(
@@ -93,21 +79,11 @@ export function ProfileEditor({ profile }: { profile: OwnProfile }) {
         },
         {
           success: 'Profile saved',
-          // Field errors are rendered against their inputs, but those can be
-          // scrolled out of view — the toast says where to look.
-          error: (error) =>
-            Object.keys(toFieldErrors(error)).length > 0
-              ? 'Check the highlighted fields'
-              : toApiError(error).message,
+          error: (error) => readFormProblem(error, PROFILE_BOXES).formError,
         },
       );
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-      } else {
-        setFormError(toApiError(error).message);
-      }
+      showProblem(readFormProblem(error, PROFILE_BOXES));
     }
   }
 
@@ -183,6 +159,7 @@ export function ProfileEditor({ profile }: { profile: OwnProfile }) {
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void onSubmit(event)}
       className="space-y-8"
       noValidate
@@ -225,12 +202,7 @@ export function ProfileEditor({ profile }: { profile: OwnProfile }) {
         }
         onUpdate={(key, value) => {
           setForm((current) => ({ ...current, [key]: value }));
-          setFieldErrors((current) => {
-            if (!current[key]) return current;
-            const next = { ...current };
-            delete next[key];
-            return next;
-          });
+          clearError(key);
         }}
         onSubdomainsChange={(selected, primary) => {
           setForm((current) => ({
@@ -238,6 +210,8 @@ export function ProfileEditor({ profile }: { profile: OwnProfile }) {
             subdomainSlugs: selected,
             primarySubdomainSlug: primary ?? '',
           }));
+          clearError('subdomainSlugs');
+          clearError('primarySubdomainSlug');
         }}
       />
 

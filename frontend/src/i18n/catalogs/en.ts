@@ -108,6 +108,7 @@ export const en = {
   'signIn.appeal.messageHint': 'Say why the decision is wrong: for example, that you live in Biliran and how your ID shows it. At least 20 characters.',
   'signIn.appeal.credentials': 'Your appeal is sent with the username and password below, so we know it is yours.',
   'signIn.appeal.needsCredentials': 'Type your username and password below first.',
+  'signIn.empty': 'Enter your username and password.',
   'signIn.appeal.tooShort': 'Write at least 20 characters.',
   'signIn.appeal.submit': 'Send appeal',
   'signIn.appeal.cancel': 'Cancel',
@@ -169,6 +170,16 @@ export const en = {
   'home.domains.errorTitle': 'Could not load the domains',
   'creative.ratings.empty': 'No ratings yet.',
   'creative.reviews.empty': 'No ratings yet. Ratings come from clients who confirmed an engagement complete.',
+
+  // Beside a box, or when no box explains it (issue #132). The server says the
+  // same words, so a mistake reads alike whichever side finds it.
+  'forms.unexpected': 'Something went wrong. Please try again.',
+  'forms.titleShort': 'Give it a title of at least 3 characters.',
+  'forms.domain': 'Choose a domain.',
+  'forms.subdomain': 'Choose a sub-domain.',
+  'forms.workMunicipality': 'Choose the municipality where the work is.',
+  'forms.priceRange': 'The highest price must be the same as the lowest, or more.',
+  'forms.runDays': 'Choose between 1 and 60 days.',
 } as const;
 
 /**

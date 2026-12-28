@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useRegister } from '@/features/auth/api';
-import { toFieldErrors } from '@/features/auth/field-errors';
 import { useBarangays, useMunicipalities } from '@/features/taxonomy/api';
 import { ArrowRight } from 'lucide-react';
 import { AuthShell } from '@/components/AuthShell';
@@ -12,7 +11,9 @@ import {
   transitionTo,
 } from '@/components/page-transition/transition-to';
 import { Button, ButtonLink, Eyebrow, Input, Select } from '@/components/ui';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem, type FieldErrors } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
+import { checkRegistration } from './register-checks';
 import { withNextParam } from '@/lib/return-path';
 import { afterRegistrationPath } from '@/features/verification/status';
 import '@/i18n/catalogs/register';
@@ -102,8 +103,7 @@ export function RegisterPage() {
   const register = useRegister();
   const municipalities = useMunicipalities();
   const [form, setForm] = useState<FormState>(() => loadDraft());
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   const barangays = useBarangays(form.municipalitySlug || undefined);
   const barangayList = barangays.data ?? [];
@@ -116,6 +116,7 @@ export function RegisterPage() {
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
+    clearError(key);
   }
 
   function onMunicipalityChange(slug: string) {
@@ -124,29 +125,21 @@ export function RegisterPage() {
       municipalitySlug: slug,
       barangaySlug: '',
     }));
+    clearError('municipalitySlug');
+    clearError('barangaySlug');
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
     const origin = submitOrigin(event);
 
-    const nextErrors: Record<string, string> = {};
-    // Client-side checks only. Field errors that come back from the API are
-    // still English — server copy is not covered by ADR 0055.
-    if (!form.municipalitySlug) {
-      nextErrors.municipalitySlug = message('register.errors.municipalityRequired').text;
+    // Field errors that come back from the API are still English — server copy
+    // is not covered by ADR 0055.
+    const found: FieldErrors = {};
+    for (const [box, problem] of Object.entries(checkRegistration(form))) {
+      found[box] = message(`register.errors.${problem}`).text;
     }
-    if (!form.barangaySlug) nextErrors.barangaySlug = message('register.errors.barangayRequired').text;
-    if (!form.privacyConsent) {
-      nextErrors.privacyConsent = message('register.errors.privacyRequired').text;
-    }
-    if (!form.termsAccepted) nextErrors.termsAccepted = message('register.errors.termsRequired').text;
-    if (Object.keys(nextErrors).length > 0) {
-      setFieldErrors(nextErrors);
-      return;
-    }
+    if (showErrors(found)) return;
 
     try {
       await register.mutateAsync({
@@ -170,12 +163,7 @@ export function RegisterPage() {
       const welcome = afterRegistrationPath(nextRaw);
       if (!playTransition('bloom', welcome, { label: SESSION_LABEL, origin })) void navigate(welcome);
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-      } else {
-        setFormError(toApiError(error).message);
-      }
+      showProblem(readFormProblem(error, Object.keys(EMPTY_FORM)));
     }
   }
 
@@ -232,7 +220,7 @@ export function RegisterPage() {
         {copy.intro.text}
       </p>
 
-      <form onSubmit={(event) => void onSubmit(event)} className="mt-10 space-y-10" noValidate>
+      <form ref={formRef} onSubmit={(event) => void onSubmit(event)} className="mt-10 space-y-10" noValidate>
         {formError && (
           <p
             className="rounded-sm border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700"
@@ -407,6 +395,8 @@ export function RegisterPage() {
               type="checkbox"
               checked={form.privacyConsent}
               onChange={(e) => update('privacyConsent', e.target.checked)}
+              aria-invalid={fieldErrors.privacyConsent ? true : undefined}
+              aria-describedby={fieldErrors.privacyConsent ? 'register-privacy-error' : undefined}
               className="mt-0.5 size-4 rounded-xs accent-primary"
             />
             <span>
@@ -423,7 +413,9 @@ export function RegisterPage() {
             </span>
           </label>
           {fieldErrors.privacyConsent && (
-            <p className="text-xs text-danger-700">{fieldErrors.privacyConsent}</p>
+            <p id="register-privacy-error" className="text-xs text-danger-700">
+              {fieldErrors.privacyConsent}
+            </p>
           )}
 
           <label className="flex items-start gap-3 text-sm text-ink">
@@ -431,6 +423,8 @@ export function RegisterPage() {
               type="checkbox"
               checked={form.termsAccepted}
               onChange={(e) => update('termsAccepted', e.target.checked)}
+              aria-invalid={fieldErrors.termsAccepted ? true : undefined}
+              aria-describedby={fieldErrors.termsAccepted ? 'register-terms-error' : undefined}
               className="mt-0.5 size-4 rounded-xs accent-primary"
             />
             <span>
@@ -447,7 +441,9 @@ export function RegisterPage() {
             </span>
           </label>
           {fieldErrors.termsAccepted && (
-            <p className="text-xs text-danger-700">{fieldErrors.termsAccepted}</p>
+            <p id="register-terms-error" className="text-xs text-danger-700">
+              {fieldErrors.termsAccepted}
+            </p>
           )}
         </section>
 

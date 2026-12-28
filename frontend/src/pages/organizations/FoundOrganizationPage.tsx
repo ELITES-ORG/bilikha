@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Container, Eyebrow } from '@/components/ui';
-import { toFieldErrors } from '@/features/auth/field-errors';
 import { useFoundOrganization } from '@/features/organizations/api';
 import {
   OrganizationFields,
   type OrganizationFormState,
 } from './OrganizationFields';
+import { checkOrganization, ORGANIZATION_BOXES } from './organization-checks';
 import { useT } from '@/i18n/i18n-context';
 import '@/i18n/catalogs/organizations';
 import { Message } from '@/i18n/Message';
-import { toApiError } from '@/lib/api-client';
+import { readFormProblem, type FieldErrors } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { pbBottomNav } from '@/lib/bottom-nav';
 
 const EMPTY_FORM: OrganizationFormState = {
@@ -33,28 +34,18 @@ export function FoundOrganizationPage() {
   const navigate = useNavigate();
   const found = useFoundOrganization();
   const [form, setForm] = useState<OrganizationFormState>(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
 
   function update<K extends keyof OrganizationFormState>(key: K, value: OrganizationFormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+    clearError(key);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFieldErrors({});
-    setFormError(null);
-
-    if (!form.primarySubdomainSlug) {
-      setFieldErrors({ subdomainSlugs: t('organizations.fields.craftsRequired') });
-      return;
-    }
+    const problems: FieldErrors = {};
+    for (const [box, message] of Object.entries(checkOrganization(form, true))) problems[box] = t(message);
+    if (showErrors(problems)) return;
 
     try {
       const { slug } = await found.mutateAsync({
@@ -66,12 +57,7 @@ export function FoundOrganizationPage() {
       });
       void navigate(`/organizations/${slug}/manage`);
     } catch (error) {
-      const mapped = toFieldErrors(error);
-      if (Object.keys(mapped).length > 0) {
-        setFieldErrors(mapped);
-      } else {
-        setFormError(toApiError(error).message);
-      }
+      showProblem(readFormProblem(error, ORGANIZATION_BOXES));
     }
   }
 
@@ -88,7 +74,12 @@ export function FoundOrganizationPage() {
           <Message k="organizations.found.intro" />
         </p>
 
-        <form onSubmit={(event) => void onSubmit(event)} className="mt-10 space-y-8" noValidate>
+        <form
+          ref={formRef}
+          onSubmit={(event) => void onSubmit(event)}
+          className="mt-10 space-y-8"
+          noValidate
+        >
           {formError && (
             <p
               className="rounded-md border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700"

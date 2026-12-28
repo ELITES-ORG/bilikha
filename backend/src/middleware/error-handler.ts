@@ -9,7 +9,26 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(AppError.notFound(`No route matches ${req.method} ${req.originalUrl}`));
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+/**
+ * A body Express could not read: broken JSON, too large, an unknown encoding.
+ * `express.json()` throws these before any route runs. They are the sender's
+ * mistake, so they must not look like a bug of ours. Every one of them carries
+ * a `type` such as `entity.parse.failed`, and a 4xx status.
+ */
+function bodyError(err: unknown): AppError | null {
+  if (!(err instanceof Error) || !('type' in err) || !('status' in err)) return null;
+  const { type, status } = err;
+  if (typeof type !== 'string' || typeof status !== 'number') return null;
+  if (status < 400 || status > 499) return null;
+  if (type === 'entity.too.large') {
+    return new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request is too large.');
+  }
+  return AppError.badRequest('The request could not be read.');
+}
+
+export const errorHandler: ErrorRequestHandler = (thrown, _req, res, _next) => {
+  const err: unknown = bodyError(thrown) ?? thrown;
+
   // Reported after the response is sent, and only if it is a 5xx — an
   // AppError with a 5xx status is a failure too. See reportServerErrors.
   recordUnhandledError(res, err);

@@ -14,6 +14,7 @@ import { OFFER_LIMIT } from '@/features/offers/limits';
 import { MediaUploader } from '@/features/offers/MediaUploader';
 import { OfferCard, OfferCardSkeleton, offerGridClass } from '@/features/offers/OfferCard';
 import { OfferFormDialog } from '@/features/offers/OfferFormDialog';
+import { checkOffer, OFFER_BOXES, offerBox, type OfferValues } from '@/features/offers/offer-checks';
 import { savedMessage } from '@/features/offers/offer-review';
 import { OfferReviewNotice } from '@/features/offers/OfferReviewNotice';
 import { PesoInput } from '@/features/offers/PesoInput';
@@ -22,18 +23,12 @@ import { subdomainLabel } from '@/features/taxonomy/format';
 import { useT } from '@/i18n/i18n-context';
 import { toApiError } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
+import { readFormProblem, type FieldErrors } from '@/lib/form-errors';
+import { useFormErrors } from '@/lib/use-form-errors';
 import { centavosToPesoInput, formatPriceRange, pesoInputToCentavos } from '@/lib/money';
 import { Message } from '@/i18n/Message';
 
-type FormState = {
-  title: string;
-  subdomainSlug: string;
-  description: string;
-  priceFrom: string;
-  priceTo: string;
-};
-
-const emptyForm = (): FormState => ({
+const emptyForm = (): OfferValues => ({
   title: '',
   subdomainSlug: '',
   description: '',
@@ -42,7 +37,7 @@ const emptyForm = (): FormState => ({
 });
 
 /** The version the creative is working on: a waiting change, or the offer itself. */
-function offerToForm(offer: OwnOffer): FormState {
+function offerToForm(offer: OwnOffer): OfferValues {
   const current = offer.pendingChanges ?? offer;
   return {
     title: current.title,
@@ -53,7 +48,7 @@ function offerToForm(offer: OwnOffer): FormState {
   };
 }
 
-function buildWritePayload(form: FormState, mode: 'create' | 'update') {
+function buildWritePayload(form: OfferValues, mode: 'create' | 'update') {
   const min = pesoInputToCentavos(form.priceFrom);
   const max = pesoInputToCentavos(form.priceTo);
   const base = {
@@ -97,7 +92,8 @@ export function OfferEditor() {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState<OfferValues>(emptyForm);
+  const { formRef, fieldErrors, showProblem, showErrors, clearError } = useFormErrors();
   /** Which row's overflow is open — destructive actions stay out of the primary row. */
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
@@ -175,6 +171,13 @@ export function OfferEditor() {
     };
   }, [menuOpenId]);
 
+  function update(box: keyof OfferValues, value: string) {
+    setForm((current) => ({ ...current, [box]: value }));
+    clearError(box);
+    // The range is reported beside the highest price, whichever one is wrong.
+    if (box === 'priceFrom') clearError('priceTo');
+  }
+
   function startCreate() {
     setReordering(false);
     setMenuOpenId(null);
@@ -185,6 +188,7 @@ export function OfferEditor() {
       subdomainSlug: profile.data?.primarySubdomainSlug ?? registeredSlugs[0] ?? '',
     });
     setError(null);
+    showErrors({});
   }
 
   function startEdit(offer: OwnOffer) {
@@ -194,6 +198,7 @@ export function OfferEditor() {
     setEditingId(offer.id);
     setForm(offerToForm(offer));
     setError(null);
+    showErrors({});
   }
 
   function cancelForm() {
@@ -201,17 +206,17 @@ export function OfferEditor() {
     setEditingId(null);
     setForm(emptyForm());
     setError(null);
+    showErrors({});
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!form.subdomainSlug) {
-      setError('Choose a sub-domain.');
-      return;
-    }
+    setError(null);
+    const found: FieldErrors = {};
+    for (const [box, key] of Object.entries(checkOffer(form))) found[box] = t(key);
+    if (showErrors(found)) return;
 
     setBusy(true);
-    setError(null);
     let saved: OwnOffer | null = null;
     try {
       await toast.run(
@@ -233,11 +238,13 @@ export function OfferEditor() {
         },
         {
           success: () => t(saved ? savedMessage(saved, creating) : 'offers.saved.changes'),
-          error: describe,
+          error: (err) => readFormProblem(err, OFFER_BOXES, offerBox).formError,
         },
       );
-    } catch {
-      // Already reported in the toast.
+    } catch (err) {
+      const problem = readFormProblem(err, OFFER_BOXES, offerBox);
+      // One or the other: the toast already says what no box explains.
+      if (!problem.formError) showProblem(problem);
     } finally {
       setBusy(false);
     }
@@ -498,6 +505,7 @@ export function OfferEditor() {
         onClose={cancelForm}
       >
         <form
+          ref={formRef}
           onSubmit={(event) => void onSubmit(event)}
           className="flex min-h-0 flex-1 flex-col"
           noValidate
@@ -519,7 +527,8 @@ export function OfferEditor() {
               required
               maxLength={80}
               value={form.title}
-              onChange={(e) => setForm((c) => ({ ...c, title: e.target.value }))}
+              onChange={(e) => update('title', e.target.value)}
+              error={fieldErrors.title}
             />
 
             <Select
@@ -527,7 +536,8 @@ export function OfferEditor() {
               required
               value={form.subdomainSlug}
               placeholder="Choose one"
-              onValueChange={(subdomainSlug) => setForm((c) => ({ ...c, subdomainSlug }))}
+              onValueChange={(next) => update('subdomainSlug', next)}
+              error={fieldErrors.subdomainSlug}
               groups={subdomainGroups.map((group) => ({
                 label: group.name,
                 options: group.options.map((option) => ({
@@ -543,7 +553,8 @@ export function OfferEditor() {
               rows={4}
               maxLength={2000}
               value={form.description}
-              onChange={(e) => setForm((c) => ({ ...c, description: e.target.value }))}
+              onChange={(e) => update('description', e.target.value)}
+              error={fieldErrors.description}
             />
 
             <div>
@@ -551,12 +562,14 @@ export function OfferEditor() {
                 <PesoInput
                   label="From (₱)"
                   value={form.priceFrom}
-                  onValueChange={(priceFrom) => setForm((c) => ({ ...c, priceFrom }))}
+                  onValueChange={(next) => update('priceFrom', next)}
+                  error={fieldErrors.priceFrom}
                 />
                 <PesoInput
                   label="To (₱)"
                   value={form.priceTo}
-                  onValueChange={(priceTo) => setForm((c) => ({ ...c, priceTo }))}
+                  onValueChange={(next) => update('priceTo', next)}
+                  error={fieldErrors.priceTo}
                 />
               </div>
               <p className="mt-2 text-xs text-ink-subtle">Leave both blank for Price on request</p>

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav } from '@/components/BottomNav';
+import { CloseErrorsOnNavigate } from '@/components/CloseErrorsOnNavigate';
 import { NewBuildNotice } from '@/components/NewBuildNotice';
 import { RouteFallback } from '@/components/RouteFallback';
 import {
@@ -209,6 +210,7 @@ export default function App() {
         <ToastProvider>
         <BrowserRouter>
           <ScrollOnNavigate />
+          <CloseErrorsOnNavigate />
           <PinnedBanners />
           {/*
             One Suspense high up for the routes outside SiteLayout. BottomNav
