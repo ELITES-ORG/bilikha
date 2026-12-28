@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type {
   NotificationListResult,
+  NotificationSender,
   NotificationType,
   ResolvedNotification,
 } from '../../contracts/notifications.js';
@@ -120,6 +121,38 @@ const TITLES: Record<NotificationType, string> = {
 };
 
 /**
+ * Who each type speaks for (issue #134). Decided when it is read, so rows
+ * written before this are covered too, and as a full Record, so a new type does
+ * not compile until someone decides. `actorUserId` stays on the row for
+ * accountability whatever this says.
+ */
+const SENDERS: Record<NotificationType, NotificationSender> = {
+  profile_approved: 'bilikha',
+  profile_rejected: 'bilikha',
+  profile_edit_acknowledged: 'bilikha',
+  posting_replied: 'person',
+  agreement_issued: 'person',
+  agreement_revision_requested: 'person',
+  agreement_accepted: 'person',
+  agreement_event: 'person',
+  agreement_delivered: 'person',
+  agreement_completed: 'person',
+  agreement_cancelled: 'person',
+  rating_received: 'person',
+  organization_approved: 'bilikha',
+  organization_rejected: 'bilikha',
+  organization_invited: 'person',
+  organization_invitation_accepted: 'person',
+  id_verified: 'bilikha',
+  offer_approved: 'bilikha',
+  offer_rejected: 'bilikha',
+  avatar_rejected: 'bilikha',
+  logo_rejected: 'bilikha',
+  cover_rejected: 'bilikha',
+  attachment_expiring: 'bilikha',
+};
+
+/**
  * Resolves each notification's target to a link and a line of detail.
  *
  * One query per target type, never one per row. Anything that does not resolve
@@ -235,9 +268,19 @@ async function resolveTargets(rows: Notification[]) {
   };
 }
 
-/** Actors, filtered to active accounts so a suspended one tombstones (ADR 0028). */
+/**
+ * Actors, filtered to active accounts so a suspended one tombstones (ADR 0028).
+ * The administrator behind a decision is never looked up: see SENDERS.
+ */
 async function resolveActors(rows: Notification[]) {
-  const ids = [...new Set(rows.map((r) => r.actorUserId).filter((id): id is string => Boolean(id)))];
+  const ids = [
+    ...new Set(
+      rows
+        .filter((r) => SENDERS[r.type] === 'person')
+        .map((r) => r.actorUserId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
   if (ids.length === 0) return new Map<string, { name: string; avatarUrl: string | null }>();
 
   const found = await db
@@ -407,7 +450,11 @@ export async function listNotifications(
       title: TITLES[row.type],
       detail: link ? detail : 'This is no longer available.',
       link,
-      actor: row.actorUserId ? (actors.get(row.actorUserId) ?? null) : null,
+      sender: SENDERS[row.type],
+      actor:
+        SENDERS[row.type] === 'person' && row.actorUserId
+          ? (actors.get(row.actorUserId) ?? null)
+          : null,
       readAt: row.readAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
     };

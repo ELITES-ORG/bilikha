@@ -116,15 +116,11 @@ function formatPostingTimestamps(row: {
   createdAt: Date;
   updatedAt: Date;
   expiresAt: Date;
-  flaggedAt: Date | null;
-  reviewedAt: Date | null;
 }) {
   return {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     expiresAt: row.expiresAt.toISOString(),
-    flaggedAt: row.flaggedAt?.toISOString() ?? null,
-    reviewedAt: row.reviewedAt?.toISOString() ?? null,
   };
 }
 
@@ -197,8 +193,6 @@ type PostingRowCore = {
   createdAt: Date;
   updatedAt: Date;
   expiresAt: Date;
-  flaggedAt: Date | null;
-  reviewedAt: Date | null;
   subdomainSlug: string;
   subdomainName: string;
   subdomainSingularName: string;
@@ -252,8 +246,6 @@ export async function listMine(userId: string): Promise<Posting[]> {
       createdAt: postings.createdAt,
       updatedAt: postings.updatedAt,
       expiresAt: postings.expiresAt,
-      flaggedAt: postings.flaggedAt,
-      reviewedAt: postings.reviewedAt,
       subdomainSlug: creativeSubdomains.slug,
       subdomainName: creativeSubdomains.name,
       subdomainSingularName: creativeSubdomains.singularName,
@@ -461,8 +453,6 @@ export async function listFeedPostings(
       createdAt: postings.createdAt,
       updatedAt: postings.updatedAt,
       expiresAt: postings.expiresAt,
-      flaggedAt: postings.flaggedAt,
-      reviewedAt: postings.reviewedAt,
       subdomainSlug: creativeSubdomains.slug,
       subdomainName: creativeSubdomains.name,
       subdomainSingularName: creativeSubdomains.singularName,
@@ -520,8 +510,6 @@ export async function getPostingById(userId: string, postingId: string): Promise
       createdAt: postings.createdAt,
       updatedAt: postings.updatedAt,
       expiresAt: postings.expiresAt,
-      flaggedAt: postings.flaggedAt,
-      reviewedAt: postings.reviewedAt,
       subdomainSlug: creativeSubdomains.slug,
       subdomainName: creativeSubdomains.name,
       subdomainSingularName: creativeSubdomains.singularName,

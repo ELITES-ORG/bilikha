@@ -7,6 +7,7 @@ import {
   SectionHeading,
   useToast,
 } from '@/components/ui';
+import { BilikhaMark } from '@/components/Wordmark';
 import { NotificationRowsSkeleton } from '@/components/page-skeleton/parts';
 import { RegistrationStatusBanner } from '@/features/auth/RegistrationStatusBanner';
 import {
@@ -34,6 +35,14 @@ function Row({
     <div className="flex items-start gap-3">
       {row.actor ? (
         <Avatar src={row.actor.avatarUrl} name={row.actor.name} size="sm" />
+      ) : row.sender === 'bilikha' ? (
+        // A decision is Bilikha's, never the administrator's who made it.
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-navy-50"
+          aria-hidden="true"
+        >
+          <BilikhaMark className="size-5" />
+        </span>
       ) : (
         <span className="size-9 shrink-0 rounded-full bg-hairline" aria-hidden="true" />
       )}

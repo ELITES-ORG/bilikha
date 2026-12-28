@@ -37,8 +37,6 @@ export interface Posting {
   createdAt: string;
   updatedAt: string;
   expiresAt: string;
-  flaggedAt: string | null;
-  reviewedAt: string | null;
   subdomain: PostingSubdomain;
   municipality: PostingMunicipality;
   client?: PostingClient;
