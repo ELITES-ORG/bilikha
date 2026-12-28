@@ -132,6 +132,12 @@ export interface AdminIdVerificationDetail {
   fullName: string;
   birthDate: string;
   age: number;
+  /**
+   * As registered and never confirmed, so an administrator can call. The review
+   * only, never the queue. Optional for deployment skew (ADR 0040): an API from
+   * before it does not send it.
+   */
+  phone?: string;
   municipality: string | null;
   barangay: string | null;
   idType: IdType | null;
