@@ -61,20 +61,75 @@ describe('notifications', () => {
     expect(await unreadCount(person.id)).toBe(0);
   });
 
+  it.each([
+    'profile_approved',
+    'profile_rejected',
+    'profile_edit_acknowledged',
+    'organization_approved',
+    'organization_rejected',
+    'id_verified',
+    'offer_approved',
+    'offer_rejected',
+    'avatar_rejected',
+    'logo_rejected',
+    'cover_rejected',
+    'attachment_expiring',
+  ] as const)('speaks as Bilikha for %s, and never names the administrator', async (type) => {
+    const admin = await makeAdmin({ firstName: 'Zenaida', lastName: 'Quisumbing' });
+    const { user, profile } = await makeCreative();
+    await notify({ userId: user.id, actorUserId: admin.id, type, targetId: profile.id });
+
+    const result = await listNotifications(user.id, { page: 1, limit: 10 });
+    expect(result.data[0]?.sender).toBe('bilikha');
+    expect(result.data[0]?.actor).toBeNull();
+    expect(JSON.stringify(result)).not.toMatch(/Zenaida|Quisumbing/);
+
+    // Still on the row: who decided is recorded, only not told.
+    const [row] = await db.select().from(notifications).where(eq(notifications.userId, user.id));
+    expect(row?.actorUserId).toBe(admin.id);
+  });
+
+  it.each([
+    'posting_replied',
+    'agreement_issued',
+    'agreement_revision_requested',
+    'agreement_accepted',
+    'agreement_event',
+    'agreement_delivered',
+    'agreement_completed',
+    'agreement_cancelled',
+    'rating_received',
+    'organization_invited',
+    'organization_invitation_accepted',
+  ] as const)('names the person for %s', async (type) => {
+    const person = await makeUser();
+    const { user, profile } = await makeCreative();
+    await notify({ userId: user.id, actorUserId: person.id, type, targetId: profile.id });
+
+    const { data } = await listNotifications(user.id, { page: 1, limit: 10 });
+    expect(data[0]?.sender).toBe('person');
+    expect(data[0]?.actor?.name).toBe(`${person.firstName} ${person.lastName}`);
+  });
+
   it('hides a suspended actor without dropping the notification', async () => {
-    const admin = await makeAdmin();
-    const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
-    await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
+    const client = await makeUser();
+    const { user, profile } = await makeCreative();
+    await notify({
+      userId: user.id,
+      actorUserId: client.id,
+      type: 'rating_received',
+      targetId: profile.id,
+    });
 
     const visible = await listNotifications(user.id, { page: 1, limit: 10 });
     expect(visible.data[0]?.actor).not.toBeNull();
 
-    await suspend(admin.id);
+    await suspend(client.id);
     const hidden = await listNotifications(user.id, { page: 1, limit: 10 });
     expect(hidden.data).toHaveLength(1);
     expect(hidden.data[0]?.actor).toBeNull();
 
-    await reinstate(admin.id);
+    await reinstate(client.id);
     const back = await listNotifications(user.id, { page: 1, limit: 10 });
     expect(back.data[0]?.actor).not.toBeNull();
   });
