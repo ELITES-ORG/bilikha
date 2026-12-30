@@ -1,5 +1,8 @@
 import { Router } from 'express';
+import { env } from '../../config/env.js';
 import type { ListMeta } from '../../contracts/pagination.js';
+import type { AdminTaxonomyMeta } from '../../contracts/taxonomy.js';
+import { AppError } from '../../lib/http-error.js';
 import { topMisses } from '../search/search-misses.js';
 import {
   addAliasSchema,
@@ -35,8 +38,21 @@ import {
  */
 export const taxonomyAdminRouter: Router = Router();
 
+/**
+ * One gate in front of every change, so a route added later is covered too.
+ * Reading stays open: the page still lists everything while editing is off.
+ */
+taxonomyAdminRouter.use('/taxonomy', (req, _res, next) => {
+  if (env.TAXONOMY_EDITING || req.method === 'GET' || req.method === 'HEAD') {
+    next();
+    return;
+  }
+  throw new AppError(403, 'TAXONOMY_EDITING_OFF', 'Editing domains and crafts is switched off.');
+});
+
 taxonomyAdminRouter.get('/taxonomy', async (_req, res) => {
-  res.json({ data: await listTaxonomyForAdmin() });
+  const meta: AdminTaxonomyMeta = { editable: env.TAXONOMY_EDITING };
+  res.json({ data: await listTaxonomyForAdmin(), meta });
 });
 
 taxonomyAdminRouter.get('/taxonomy/changes', async (req, res) => {

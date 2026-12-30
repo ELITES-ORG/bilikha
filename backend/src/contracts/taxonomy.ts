@@ -64,6 +64,12 @@ export interface AdminTaxonomyDomain extends Omit<CreativeDomain, 'subdomains'> 
   referenceCount: number;
 }
 
+/** Sent beside the admin tree. */
+export interface AdminTaxonomyMeta {
+  /** False while `TAXONOMY_EDITING` is off: the API refuses every change. */
+  editable: boolean;
+}
+
 export type TaxonomyItemKind = 'domain' | 'subdomain';
 
 export type TaxonomyChangeAction = 'created' | 'updated' | 'archived' | 'restored' | 'deleted';

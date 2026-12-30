@@ -77,6 +77,10 @@ export const envSchema = z
     // is active there. Turning it off stops new files; sent ones stay readable.
     MESSAGE_ATTACHMENTS: z.preprocess((value) => value === 'true', z.boolean()),
 
+    // Editing the taxonomy in the admin area (ADR 0049). Off unless "true": the
+    // page still lists everything, and the API refuses every change to it.
+    TAXONOMY_EDITING: z.preprocess((value) => value === 'true', z.boolean()),
+
     // Keys the hash that recognises a repeated ID number (plan 0053 Step 1.7).
     // Optional at boot like storage, so a deploy without it keeps everything
     // else working; deciding an ID then answers 503. **Never rotate it**: a new

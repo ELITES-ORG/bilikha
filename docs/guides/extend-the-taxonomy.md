@@ -13,6 +13,17 @@ ours to change. The crafts are ours
 from**, not a description of what is in production. The seed inserts a slug it
 cannot find and leaves every slug it can alone.
 
+## Editing is switched off
+
+Since 2026-12-30 the page at `/admin/taxonomy` is read-only: the list was just
+settled (ADR 0064), and it should not change while the first creatives join. The
+buttons are still there, greyed out, and the API refuses every change.
+
+**To switch it back on:** Render → workspace **Elite Sys** → project **Bilikha**
+→ the environment → the service (`bilikha-app` or `bilikha-staging`) →
+**Environment** → add `TAXONOMY_EDITING` with the value `true` → save, and let it
+redeploy. Everything below then works as written.
+
 ---
 
 ## The one rule

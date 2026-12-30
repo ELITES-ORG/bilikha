@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronUp,
   CircleCheck,
+  Lock,
   Plus,
   RotateCcw,
   Trash2,
@@ -58,12 +59,17 @@ import {
  * 3. **Slugs are not editable.** A slug is in URLs and shared into Messenger,
  *    so changing one is a migration and a redirect, not an edit. There is no
  *    field for it here and the server refuses one.
+ *
+ * While `TAXONOMY_EDITING` is off on the server, the page is `locked`: every
+ * control that changes something stays in place, disabled, and a note says why.
+ * The server refuses the change either way.
  */
 export function AdminTaxonomyPage() {
   const taxonomy = useAdminTaxonomy();
   const [addingDomain, setAddingDomain] = useState(false);
 
-  const domains = taxonomy.data ?? [];
+  const domains = taxonomy.data?.data ?? [];
+  const locked = taxonomy.data?.meta.editable === false;
   const crafts = domains.reduce((sum, domain) => sum + domain.subdomains.length, 0);
   const archived =
     domains.filter((domain) => domain.archivedAt !== null).length +
@@ -88,6 +94,14 @@ export function AdminTaxonomyPage() {
         }
       />
 
+      {locked && (
+        <p className="mt-6 flex items-start gap-2 rounded-sm border border-hairline bg-surface-sunken px-4 py-3 text-sm text-ink-muted">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Editing is switched off for now. You can look at every domain and craft, but not change
+          them.
+        </p>
+      )}
+
       {taxonomy.data && (
         <AdminToolbar ruled={false} className="xl:flex-row-reverse">
           {!addingDomain && (
@@ -97,18 +111,21 @@ export function AdminTaxonomyPage() {
               variant="secondary"
               className="self-start"
               iconLeft={<Plus className="size-4" aria-hidden="true" />}
+              disabled={locked}
               onClick={() => setAddingDomain(true)}
             >
               Add a domain
             </Button>
           )}
           <p className="text-sm text-ink-muted">
-            Open a domain to rename it, reorder its crafts, or add one.
+            {locked
+              ? 'Open a domain to see its crafts.'
+              : 'Open a domain to rename it, reorder its crafts, or add one.'}
           </p>
         </AdminToolbar>
       )}
 
-      {addingDomain && (
+      {addingDomain && !locked && (
         <div className="mt-6">
           <CreateDomainForm onDone={() => setAddingDomain(false)} />
         </div>
@@ -139,7 +156,7 @@ export function AdminTaxonomyPage() {
           />
         )}
 
-        {taxonomy.data && taxonomy.data.length === 0 && (
+        {taxonomy.data && domains.length === 0 && (
           <EmptyState
             icon={<TriangleAlert className="size-5" />}
             title="No domains"
@@ -150,7 +167,7 @@ export function AdminTaxonomyPage() {
         {domains.length > 0 && (
           <ul className={adminListClass}>
             {domains.map((domain) => (
-              <DomainRow key={domain.id} domain={domain} />
+              <DomainRow key={domain.id} domain={domain} locked={locked} />
             ))}
           </ul>
         )}
@@ -163,7 +180,7 @@ export function AdminTaxonomyPage() {
 }
 
 /** One domain, collapsed to its name until opened. */
-function DomainRow({ domain }: { domain: AdminTaxonomyDomain }) {
+function DomainRow({ domain, locked }: { domain: AdminTaxonomyDomain; locked: boolean }) {
   const [open, setOpen] = useState(false);
   const [addingChild, setAddingChild] = useState(false);
   const archived = domain.archivedAt !== null;
@@ -196,7 +213,12 @@ function DomainRow({ domain }: { domain: AdminTaxonomyDomain }) {
 
           <div className="flex flex-wrap items-center gap-2">
             {archived && <ArchivedBadge />}
-            <ItemActions kind="domains" item={domain} craftCount={domain.subdomains.length} />
+            <ItemActions
+              kind="domains"
+              item={domain}
+              craftCount={domain.subdomains.length}
+              locked={locked}
+            />
           </div>
         </div>
 
@@ -204,7 +226,7 @@ function DomainRow({ domain }: { domain: AdminTaxonomyDomain }) {
           /* The crafts hang off their domain on a rule, so the hierarchy reads
              without a box around every level. */
           <div className="ml-2 space-y-4 border-l border-hairline pl-4 sm:ml-2 sm:pl-6">
-            <EditForm kind="domains" slug={domain.slug} name={domain.name} />
+            <EditForm kind="domains" slug={domain.slug} name={domain.name} locked={locked} />
 
             {domain.subdomains.length === 0 ? (
               <p className="text-sm text-ink-subtle">No crafts in this domain yet.</p>
@@ -216,12 +238,13 @@ function DomainRow({ domain }: { domain: AdminTaxonomyDomain }) {
                     subdomain={sub}
                     siblings={domain.subdomains}
                     index={index}
+                    locked={locked}
                   />
                 ))}
               </ul>
             )}
 
-            {addingChild ? (
+            {addingChild && !locked ? (
               <CreateSubdomainForm
                 domainSlug={domain.slug}
                 onDone={() => setAddingChild(false)}
@@ -231,6 +254,7 @@ function DomainRow({ domain }: { domain: AdminTaxonomyDomain }) {
                 type="button"
                 size="sm"
                 variant="secondary"
+                disabled={locked}
                 onClick={() => setAddingChild(true)}
               >
                 <Plus className="size-4" aria-hidden="true" />
@@ -248,10 +272,12 @@ function SubdomainRow({
   subdomain,
   siblings,
   index,
+  locked,
 }: {
   subdomain: AdminTaxonomySubdomain;
   siblings: AdminTaxonomySubdomain[];
   index: number;
+  locked: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [words, setWords] = useState(false);
@@ -277,11 +303,12 @@ function SubdomainRow({
 
         <div className="flex flex-wrap items-center gap-2">
           {archived && <ArchivedBadge />}
-          <Reorder subdomain={subdomain} siblings={siblings} index={index} />
+          <Reorder subdomain={subdomain} siblings={siblings} index={index} locked={locked} />
           <Button
             type="button"
             size="sm"
             variant="ghost"
+            disabled={locked}
             onClick={() => setEditing((value) => !value)}
           >
             {editing ? 'Close' : 'Rename'}
@@ -291,26 +318,28 @@ function SubdomainRow({
             size="sm"
             variant="ghost"
             aria-expanded={words}
+            disabled={locked}
             onClick={() => setWords((value) => !value)}
           >
             {words ? 'Close words' : 'Words'}
           </Button>
-          <ItemActions kind="subdomains" item={subdomain} />
+          <ItemActions kind="subdomains" item={subdomain} locked={locked} />
         </div>
       </div>
 
-      {editing && (
+      {editing && !locked && (
         <div className="mt-3">
           <EditForm
             kind="subdomains"
             slug={subdomain.slug}
             name={subdomain.name}
             singularName={subdomain.singularName ?? ''}
+            locked={locked}
           />
         </div>
       )}
 
-      {words && (
+      {words && !locked && (
         <div className="mt-3">
           <SubdomainAliases subdomain={subdomain} />
         </div>
@@ -330,10 +359,12 @@ function Reorder({
   subdomain,
   siblings,
   index,
+  locked,
 }: {
   subdomain: AdminTaxonomySubdomain;
   siblings: AdminTaxonomySubdomain[];
   index: number;
+  locked: boolean;
 }) {
   const toast = useToast();
   const update = useUpdateTaxonomyItem();
@@ -365,7 +396,7 @@ function Reorder({
         type="button"
         size="sm"
         variant="ghost"
-        disabled={index === 0 || update.isPending}
+        disabled={locked || index === 0 || update.isPending}
         onClick={() => void swap(-1)}
         aria-label={`Move ${subdomain.name} up`}
       >
@@ -375,7 +406,7 @@ function Reorder({
         type="button"
         size="sm"
         variant="ghost"
-        disabled={index === siblings.length - 1 || update.isPending}
+        disabled={locked || index === siblings.length - 1 || update.isPending}
         onClick={() => void swap(1)}
         aria-label={`Move ${subdomain.name} down`}
       >
@@ -395,11 +426,13 @@ function ItemActions({
   kind,
   item,
   craftCount = 0,
+  locked,
 }: {
   kind: TaxonomyKind;
   item: { slug: string; name: string; archivedAt: string | null; referenceCount: number };
   /** A domain's crafts, which a delete removes with it (`ON DELETE CASCADE`). */
   craftCount?: number;
+  locked: boolean;
 }) {
   const toast = useToast();
   const archive = useArchiveTaxonomyItem();
@@ -436,7 +469,7 @@ function ItemActions({
     }
   }
 
-  if (confirming) {
+  if (confirming && !locked) {
     return (
       <div className="w-full space-y-2 rounded-sm border border-danger-100 bg-danger-50 p-3">
         <p className="text-sm text-ink">
@@ -479,6 +512,7 @@ function ItemActions({
         size="sm"
         variant={archived ? 'secondary' : 'ghost'}
         loading={archive.isPending}
+        disabled={locked}
         onClick={() => void setArchived(archived ? 'restore' : 'archive')}
       >
         {archived ? (
@@ -495,7 +529,13 @@ function ItemActions({
       </Button>
 
       {deletable && (
-        <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={locked}
+          onClick={() => setConfirming(true)}
+        >
           <Trash2 className="size-4" aria-hidden="true" />
           Delete
         </Button>
@@ -517,11 +557,13 @@ function EditForm({
   slug,
   name,
   singularName = '',
+  locked,
 }: {
   kind: TaxonomyKind;
   slug: string;
   name: string;
   singularName?: string;
+  locked: boolean;
 }) {
   const toast = useToast();
   const update = useUpdateTaxonomyItem();
@@ -578,6 +620,7 @@ function EditForm({
           label="Name"
           hint={`The slug stays ${slug} — it is in URLs and cannot change.`}
           maxLength={120}
+          disabled={locked}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           error={error ?? undefined}
@@ -588,6 +631,7 @@ function EditForm({
             hint="How one offer or creative in this sub-domain is labelled, e.g. Mobile App Developer."
             maxLength={120}
             required
+            disabled={locked}
             value={singularValue}
             onChange={(event) => setSingularValue(event.target.value)}
             error={singularError ?? undefined}
@@ -599,6 +643,7 @@ function EditForm({
         size="sm"
         className="sm:mt-7"
         loading={update.isPending}
+        disabled={locked}
         onClick={() => void submit()}
       >
         Save
