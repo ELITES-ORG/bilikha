@@ -93,7 +93,7 @@ Number sequentially. Never renumber.
 | [0054](./0054-organisations-are-teams-of-creatives.md) | Organisations are teams of creatives, founded by one of them | Accepted |
 | [0055](./0055-copy-is-translated-per-device-never-by-machine.md) | Language is a per-device choice, catalogues load on demand, and no string ships machine-translated | Accepted |
 | [0056](./0056-link-previews-come-from-a-crawler-only-html-endpoint.md) | Link previews come from a crawler-only HTML endpoint | Accepted |
-| [0057](./0057-new-accounts-are-verified-with-a-biliran-id.md) | New accounts are verified with a photo of a Biliran ID | Accepted |
+| [0057](./0057-new-accounts-are-verified-with-a-biliran-id.md) | New accounts are verified with a photo of a Biliran ID | Accepted (when it is asked for: 0065) |
 | [0058](./0058-content-waits-for-approval-beside-what-is-public.md) | Offers and images wait for approval, beside what is already public | Accepted |
 | [0059](./0059-the-admin-area-is-organised-by-subject.md) | The admin area is organised by what is being decided | Accepted |
 | [0060](./0060-message-files-are-private-and-photos-audio-video-expire.md) | Message files are private, and photos, audio and video expire after 30 days | Accepted (amended 2026-10-19) |
@@ -101,3 +101,4 @@ Number sequentially. Never renumber.
 | [0062](./0062-everything-runs-on-render-one-service-per-environment.md) | Everything runs on Render, one service per environment | Accepted |
 | [0063](./0063-uploads-are-kept-small.md) | Uploads are kept small, and unused files are deleted every day | Accepted |
 | [0064](./0064-a-craft-names-what-a-person-does.md) | A craft names what a person does | Accepted |
+| [0065](./0065-an-id-is-needed-to-go-public-not-to-join.md) | An ID is needed to go public or make an agreement, not to join | Accepted |

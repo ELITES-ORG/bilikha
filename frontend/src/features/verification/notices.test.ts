@@ -46,9 +46,9 @@ describe('the one notice an account sees (issue #131)', () => {
     ['ID not accepted, profile not approved', retry, 'suspended', 'id_declined'],
     ['ID not accepted, profile under review', retry, 'pending_review', 'id_declined'],
     ['ID not accepted, profile incomplete', retry, 'draft', 'id_declined'],
-    ['ID needed, profile not approved', unsent, 'suspended', 'id_needed'],
-    ['ID needed, profile under review', unsent, 'pending_review', 'id_needed'],
-    ['ID needed, profile incomplete', unsent, 'draft', 'id_needed'],
+    ['no ID sent, profile not approved', unsent, 'suspended', 'profile_declined'],
+    ['no ID sent, profile under review', unsent, 'pending_review', 'profile_needs_id'],
+    ['no ID sent, profile incomplete', unsent, 'draft', 'profile_draft'],
     ['being verified, profile not approved', waiting, 'suspended', 'profile_declined'],
     ['being verified, profile under review', waiting, 'pending_review', 'id_review'],
     ['being verified, profile incomplete', waiting, 'draft', 'id_review'],
@@ -57,8 +57,9 @@ describe('the one notice an account sees (issue #131)', () => {
     ['ID verified, profile incomplete', verified, 'draft', 'profile_draft'],
     ['ID verified, no profile', verified, null, 'id_verified'],
     ['ID verified, profile published', verified, 'published', 'id_verified'],
-    ['no ID needed, profile under review', null, 'pending_review', 'profile_review'],
-    ['no ID needed, profile published', null, 'published', null],
+    ['no ID sent, no profile', unsent, null, null],
+    ['no ID row, profile under review', null, 'pending_review', 'profile_needs_id'],
+    ['no ID row, profile published', null, 'published', null],
   ];
 
   it.each(cases)('%s', (_name, id, profileStatus, expected) => {

@@ -27,7 +27,7 @@ export const LEGAL_CONTACT = 'connect.with.elites@gmail.com';
  * When these documents were last changed. Shown on both pages: a notice with no
  * date cannot be checked against what a person agreed to.
  */
-export const LEGAL_LAST_UPDATED = '30 December 2026';
+export const LEGAL_LAST_UPDATED = '31 December 2026';
 
 /**
  * Mirrors `CONSENT_VERSION` in `backend/src/modules/auth/auth.service.ts`,
@@ -56,5 +56,9 @@ export const LEGAL_LAST_UPDATED = '30 December 2026';
  * 2026-12-30: the notice began giving an address to write to, listing the
  * cover photo among what is public, and saying which details people can change
  * themselves (issue #134).
+ *
+ * 2026-12-31: an ID stopped being asked for at registration. The notice and the
+ * terms say it is needed before a creative page goes public, and for a work
+ * agreement or a job post (ADR 0065, issue #152).
  */
-export const CONSENT_VERSION = '2026-12-30';
+export const CONSENT_VERSION = '2026-12-31';

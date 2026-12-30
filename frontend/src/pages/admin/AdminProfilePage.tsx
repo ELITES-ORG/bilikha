@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdminProfile, useModerateProfile } from '@/features/admin/api';
 import { Badge, Button, ButtonLink, Container, EmptyState, Input, Skeleton } from '@/components/ui';
 import { ArrowLeft, Check, Star, TriangleAlert, X } from 'lucide-react';
@@ -10,6 +10,7 @@ import {
   adminListClass,
 } from './admin-ui';
 import { formatAdminDate } from './admin-format';
+import { ID_NEEDED_BEFORE_PUBLISHING } from './profile-id-status';
 
 export function AdminProfilePage() {
   const { id = '' } = useParams();
@@ -180,6 +181,21 @@ export function AdminProfilePage() {
                 </p>
               )}
 
+              {/* A page goes public only once its owner's ID is verified (ADR 0065). */}
+              {profile.data.status !== 'published' && profile.data.idStatus !== 'verified' && (
+                <p className="rounded-sm border border-hairline bg-slate-50 px-4 py-3 text-sm text-ink" role="note">
+                  {ID_NEEDED_BEFORE_PUBLISHING[profile.data.idStatus].note}{' '}
+                  {profile.data.idVerificationId && (
+                    <Link
+                      to={`/admin/people/ids/${profile.data.idVerificationId}`}
+                      className="u-tap link-underline font-medium"
+                    >
+                      Open the ID
+                    </Link>
+                  )}
+                </p>
+              )}
+
               {/*
                 Approve and Reject, as on every admin decision (ADR 0059). Which
                 approve depends on the state: an edit to a published profile is
@@ -203,7 +219,7 @@ export function AdminProfilePage() {
                   <Button
                     iconLeft={<Check className="size-4" aria-hidden="true" />}
                     loading={moderate.isPending}
-                    disabled={moderate.isPending}
+                    disabled={moderate.isPending || profile.data.idStatus !== 'verified'}
                     onClick={() => void decide('approved')}
                   >
                     Approve

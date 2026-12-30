@@ -118,12 +118,21 @@ describe('/api/v1/verification', () => {
       expect(signUpload).not.toHaveBeenCalled();
     });
 
-    it('refuses an account that needs no ID, and one already submitted', async () => {
-      const legacy = await signedIn();
-      const submitted = await signedIn();
-      await makeIdVerification(submitted.id, { submittedAt: new Date(), idType: 'umid' });
+    it('is open to an account that never sent an ID', async () => {
+      const user = await signedIn();
 
-      for (const user of [legacy, submitted]) {
+      const result = await post(user.cookie, '/upload-url', { side: 'front', contentType: 'image/webp' });
+
+      expect(result.status).toBe(200);
+    });
+
+    it('refuses one already submitted, and one already verified', async () => {
+      const submitted = await signedIn();
+      const verified = await signedIn();
+      await makeIdVerification(submitted.id, { submittedAt: new Date(), idType: 'umid' });
+      await makeIdVerification(verified.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
+
+      for (const user of [submitted, verified]) {
         const result = await post(user.cookie, '/upload-url', { side: 'front', contentType: 'image/webp' });
         expect(result.status).toBe(409);
       }
@@ -131,7 +140,22 @@ describe('/api/v1/verification', () => {
   });
 
   describe('POST /submission', () => {
-    it('fills the open row and answers with no key in it', async () => {
+    it('starts the first row for an account that never sent an ID', async () => {
+      const user = await signedIn();
+      const body = card(user.id);
+
+      const result = await post(user.cookie, '/submission', body);
+
+      expect(result.status).toBe(200);
+      expect(result.data).toEqual({ status: 'pending', submitted: true, reason: null, decidedAt: null });
+      const rows = await db.select().from(idVerifications).where(eq(idVerifications.userId, user.id));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ status: 'pending', idType: 'drivers_license', frontKey: body.frontKey });
+      expect(rows[0]!.submittedAt).not.toBeNull();
+      expect(rows[0]!.idConsentAt).not.toBeNull();
+    });
+
+    it('fills the open row an older registration left, and answers with no key in it', async () => {
       const user = await signedIn();
       const row = await makeIdVerification(user.id);
       const body = card(user.id);
@@ -285,13 +309,23 @@ describe('/api/v1/verification', () => {
       expect([first.status, second.status].sort()).toEqual([200, 409]);
     });
 
-    it('refuses without the ID consent, and for an account that needs no ID', async () => {
+    it('takes a first submission once: a second at the same moment answers 409', async () => {
       const user = await signedIn();
-      const legacy = await signedIn();
-      await makeIdVerification(user.id);
+      const body = card(user.id);
+
+      const [first, second] = await Promise.all([
+        post(user.cookie, '/submission', body),
+        post(user.cookie, '/submission', body),
+      ]);
+
+      expect([first.status, second.status].sort()).toEqual([200, 409]);
+      expect(await db.select().from(idVerifications).where(eq(idVerifications.userId, user.id))).toHaveLength(1);
+    });
+
+    it('refuses without the ID consent', async () => {
+      const user = await signedIn();
 
       expect((await post(user.cookie, '/submission', { ...card(user.id), idConsent: false })).status).toBe(400);
-      expect((await post(legacy.cookie, '/submission', card(legacy.id))).status).toBe(409);
     });
 
     it('refuses a suspended account with 401', async () => {

@@ -34,12 +34,12 @@ describe('toApiError', () => {
     expect((error as ApiError).details).toEqual({ kind: 'final', reason: 'The address is outside Biliran.' });
   });
 
-  it('says browse-only in catalogue copy, not the server sentence', () => {
+  it('says an ID is needed in catalogue copy, not the server sentence', () => {
     const error = toApiError(
-      answered(403, { error: { code: 'VERIFICATION_PENDING', message: 'server wording' } }),
+      answered(403, { error: { code: 'ID_REQUIRED', message: 'server wording' } }),
     );
 
-    expect(error.message).toBe(en['verification.pending.explain']);
+    expect(error.message).toBe(en['verification.required.any']);
   });
 
   it.each([

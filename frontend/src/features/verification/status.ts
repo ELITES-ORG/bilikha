@@ -11,61 +11,44 @@ import { withNextParam } from '@/lib/return-path';
 /** Where an account sends, and resends, its ID. */
 export const ID_STEP_PATH = '/welcome/id';
 
-/** The question after the ID step: hire, or offer creative work. */
+/** Registration's one question: hire, or offer creative work. */
 export const INTENT_PATH = '/welcome';
 
 /**
- * Where registration goes (plan 0053 Step 5.2): the ID step, then the intent
- * question, then wherever the person was going. Carried as a `next` inside a
- * `next`, so the ID step itself needs no notion of registration: after a
- * submission it leaves for its `next`, which is the intent question here and,
- * after a *try again*, wherever the person was.
+ * Where registration goes: the intent question, then wherever the person was
+ * going. No ID is asked for on the way (ADR 0065).
  */
 export function afterRegistrationPath(next: string | null | undefined): string {
-  return withNextParam(ID_STEP_PATH, withNextParam(INTENT_PATH, next));
+  return withNextParam(INTENT_PATH, next);
 }
 
-/**
- * Where signing in goes for an account that still owes its ID: the ID step,
- * keeping where the person was going. The sign-in screen's own default, `/`,
- * is not a destination, so the ID step keeps its default instead.
- */
+/** The page that takes the ID, which comes back to `next` once it is sent. */
 export function idStepPathFor(next: string): string {
-  return withNextParam(ID_STEP_PATH, next === '/' ? null : next);
+  return withNextParam(ID_STEP_PATH, next);
 }
 
-/** Whether the ID step is part of registration: it leads on to the intent question. */
-export function inRegistrationFlow(next: string): boolean {
-  const path = next.split(/[?#]/, 1)[0];
-  return path === INTENT_PATH;
-}
-
-/** The account still owes its ID: not yet sent, or sent back to try again. */
-export function needsIdStep(user: AuthUser | null | undefined): boolean {
-  const verification = user?.idVerification;
-  if (!verification) return false;
-  return (
-    (verification.status === 'pending' && !verification.submitted)
-    || verification.status === 'declined_retry'
-  );
-}
+/** `needed` covers never sent, and an open row from before ADR 0065 with no photos. */
+export type IdStanding = 'needed' | 'review' | 'declined' | 'verified';
 
 /**
- * Whether the ID step should say why the person landed on it: they tapped
- * Messages, History or Notifications, which open once an ID is sent.
+ * Where this account stands on its ID. A verified one is needed to send or
+ * accept a work agreement, and to post a job (ADR 0065); the server enforces it.
+ * Null when signed out, or when the account is closed by its ID.
  */
-export function sentFromLockedPage(from: unknown): boolean {
-  return typeof from === 'string' && /^\/(messages|history|notifications)(\/|$)/.test(from);
-}
-
-/**
- * Browse only: everything that changes something is refused by the server
- * until the ID is verified. No verification at all — every account that
- * existed before this shipped — is never browse-only.
- */
-export function isBrowseOnly(user: AuthUser | null | undefined): boolean {
-  const status = user?.idVerification?.status;
-  return status === 'pending' || status === 'declined_retry';
+export function idStanding(user: AuthUser | null | undefined): IdStanding | null {
+  if (!user) return null;
+  const verification = user.idVerification;
+  if (!verification) return 'needed';
+  switch (verification.status) {
+    case 'pending':
+      return verification.submitted ? 'review' : 'needed';
+    case 'declined_retry':
+      return 'declined';
+    case 'verified':
+      return 'verified';
+    default:
+      return null;
+  }
 }
 
 const NOTICE_KEY = 'bilikha:decline-notice';
@@ -144,8 +127,8 @@ export function verifiedNoticeKey(user: AuthUser | null | undefined): string | n
 
 /**
  * Whether to say "your ID is verified": a verified ID, decided within the last
- * 7 days, not yet closed on this device. Never for an account that needed no
- * verification, and never from an API too old to say when it was decided.
+ * 7 days, not yet closed on this device. Never for an account that sent no
+ * ID, and never from an API too old to say when it was decided.
  */
 export function showVerifiedNotice(
   user: AuthUser | null | undefined,

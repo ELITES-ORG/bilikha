@@ -1,6 +1,8 @@
 # 0057. New accounts are verified with a photo of a Biliran ID
 
-- **Status:** Accepted (reyxdz, 2026-10-11)
+- **Status:** Accepted (reyxdz, 2026-10-11). Points 1, 2 and 3 amended by
+  [0065](./0065-an-id-is-needed-to-go-public-not-to-join.md): no ID
+  is asked for at registration, and there is no browse-only state
 - **Date:** 2026-10-10
 - **Related:** [0020](./0020-location-required-biliran-only.md) ·
   [0021](./0021-image-storage-and-upload-path.md) ·

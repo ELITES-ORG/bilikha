@@ -29,6 +29,12 @@ export type ModerationActionType =
 
 export type AccountStatus = 'active' | 'suspended';
 
+/**
+ * Where the owner of a profile stands on their ID. A page is published only
+ * once it is `verified` (ADR 0065). `none` covers an ID never sent.
+ */
+export type AdminProfileIdStatus = 'none' | 'waiting' | 'declined' | 'verified';
+
 /** A person an administrator can act on — not necessarily a creative. */
 export interface AdminAccount {
   id: string;
@@ -53,6 +59,7 @@ export interface AdminQueueRow {
   username: string;
   municipality: string;
   subdomainCount: number;
+  idStatus: AdminProfileIdStatus;
 }
 
 /** The queue is the one list whose meta carries which tab was asked for. */
@@ -95,6 +102,9 @@ export interface AdminProfileDetail {
   phone: string;
   birthDate: string;
   municipality: string;
+  idStatus: AdminProfileIdStatus;
+  /** The ID to review, or null when none was sent. */
+  idVerificationId: string | null;
   subdomains: AdminProfileSubdomain[];
   history: AdminModerationHistoryEntry[];
 }

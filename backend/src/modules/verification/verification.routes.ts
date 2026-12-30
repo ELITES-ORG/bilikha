@@ -5,8 +5,8 @@ import { submissionSchema, uploadUrlSchema } from './verification.schema.js';
 import { createIdUploadUrl, submitId } from './verification.service.js';
 
 /**
- * The account's own ID submission (ADR 0057). Both routes are on the browse-only
- * gate's allowlist in `requireAuth`, because they are how an account leaves it.
+ * The account's own ID submission (ADR 0057), open to every account whenever it
+ * likes (ADR 0065).
  */
 export const verificationRouter: Router = Router();
 

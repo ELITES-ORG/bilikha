@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Inbox } from 'lucide-react';
 import { useAdminCounts, useAdminProfiles, useAdminSummary } from '@/features/admin/api';
 import type { QueueStatus } from '@/features/admin/types';
-import { Avatar, Button, Container, EmptyState, Skeleton, TabPanels, Tabs } from '@/components/ui';
+import { Avatar, Badge, Button, Container, EmptyState, Skeleton, TabPanels, Tabs } from '@/components/ui';
 import {
   AdminPageHeader,
   AdminPagination,
@@ -15,6 +15,7 @@ import {
   adminTabsClass,
 } from './admin-ui';
 import { ContentReviewList } from './content-review/ContentReviewList';
+import { ID_NEEDED_BEFORE_PUBLISHING } from './profile-id-status';
 
 /** The profile queue's states, and new covers: everything about a creative is decided here (ADR 0059, 0061). */
 type CreativeTab = QueueStatus | 'covers';
@@ -59,7 +60,7 @@ export function AdminCreativesPage() {
     <Container width="wide" className="py-(--section-gap)">
       <AdminPageHeader
         title="Creatives"
-        description="New creative profiles, edits to published ones, and new covers. Oldest first. Open one to approve it, or reject it with a reason the registrant will see."
+        description="New creative profiles, edits to published ones, and new covers. Oldest first. Open one to approve it, or reject it with a reason the registrant will see. A page is published only once its owner’s ID is verified."
       />
 
       <AdminToolbar ruled={false}>
@@ -184,6 +185,11 @@ export function AdminCreativesPage() {
                                 {name}
                               </Link>
                               <p className="text-sm break-words text-ink-muted">@{row.username}</p>
+                              {status === 'pending_review' && row.idStatus !== 'verified' && (
+                                <Badge tone="neutral" className="mt-1">
+                                  {ID_NEEDED_BEFORE_PUBLISHING[row.idStatus].label}
+                                </Badge>
+                              )}
                               {/* The desktop columns, folded into one line on a phone. */}
                               <p className="mt-1 text-sm text-ink-muted md:hidden" data-numeric>
                                 {row.municipality} · {row.subdomainCount}{' '}

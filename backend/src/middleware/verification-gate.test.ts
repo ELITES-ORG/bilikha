@@ -9,35 +9,51 @@ import { makeIdVerification, makeUser, PASSWORD } from '../test/factories.js';
 import { requireAuth } from './require-auth.js';
 
 /**
- * The browse-only gate (ADR 0057, plan 0053 Step 2.2), through the real app: a
- * routing guard only means something with the routers mounted behind it.
+ * What needs a verified ID, and what does not (ADR 0065), through the real app:
+ * a routing guard only means something with the routers mounted behind it.
  */
 
 const SOME_ID = randomUUID();
 
-/** One write per router that sits behind requireAuth. */
-const WRITES: { method: string; path: string; body?: unknown }[] = [
+/** The four actions that need a verified ID. */
+const NEEDS_ID: { method: string; path: string; body?: unknown }[] = [
+  { method: 'POST', path: `/conversations/${SOME_ID}/agreements`, body: {} },
+  { method: 'POST', path: `/agreements/${SOME_ID}/accept`, body: {} },
+  { method: 'POST', path: '/postings', body: {} },
+  { method: 'PATCH', path: `/postings/${SOME_ID}`, body: {} },
+];
+
+/** Everything else is open to any account: one write per router, and the near misses. */
+const OPEN: { method: string; path: string; body?: unknown }[] = [
+  { method: 'POST', path: '/me/profile', body: {} },
   { method: 'POST', path: '/me/blocks', body: {} },
   { method: 'POST', path: '/media/upload-url', body: { kind: 'avatar' } },
   { method: 'POST', path: '/offers', body: {} },
-  { method: 'POST', path: '/postings', body: {} },
   { method: 'POST', path: '/conversations', body: {} },
-  { method: 'POST', path: `/agreements/${SOME_ID}/accept`, body: {} },
+  { method: 'POST', path: `/conversations/${SOME_ID}/messages`, body: {} },
+  { method: 'POST', path: `/agreements/${SOME_ID}/revision`, body: {} },
+  { method: 'POST', path: `/agreements/${SOME_ID}/events`, body: {} },
+  { method: 'POST', path: `/postings/${SOME_ID}/close` },
+  { method: 'DELETE', path: `/postings/${SOME_ID}` },
   { method: 'POST', path: `/ratings/${SOME_ID}/report`, body: {} },
   { method: 'POST', path: '/organizations', body: {} },
+  { method: 'POST', path: '/verification/submission', body: {} },
 ];
 
-/** Reads on the same routers that a brand-new account can make. */
-const READS = [
-  '/postings/mine',
-  '/conversations',
-  '/agreements',
-  '/notifications',
-  '/organizations/mine',
-  '/auth/me',
-];
+/** Every way an account can be without a verified ID, and still be open. */
+const UNVERIFIED = {
+  'never sent': null,
+  'an open row with no photos': {},
+  'waiting for review': { submittedAt: new Date(), idType: 'umid' },
+  'sent back to try again': {
+    status: 'declined_retry',
+    submittedAt: new Date(),
+    decidedAt: new Date(),
+    decisionReason: 'Blurred.',
+  },
+} as const;
 
-describe('the browse-only gate', () => {
+describe('the verified-ID gate', () => {
   let server: Server;
   let base: string;
 
@@ -74,90 +90,63 @@ describe('the browse-only gate', () => {
     return { status: response.status, code, text };
   }
 
-  for (const status of ['pending', 'declined_retry'] as const) {
-    it(`refuses a write on every router while the latest row is ${status}`, async () => {
+  for (const [name, row] of Object.entries(UNVERIFIED)) {
+    it(`refuses agreements and job posts, and nothing else, with an ID ${name}`, async () => {
       const user = await signedInUser();
-      await makeIdVerification(user.id, {
-        status,
-        ...(status === 'declined_retry' ? { decidedAt: new Date(), decisionReason: 'Blurred.' } : {}),
-      });
+      if (row) await makeIdVerification(user.id, row);
 
-      for (const write of WRITES) {
-        const result = await call(user.cookie, write.method, write.path, write.body);
-        expect({ path: write.path, status: result.status, code: result.code }).toEqual({
-          path: write.path,
+      for (const { method, path, body } of NEEDS_ID) {
+        const result = await call(user.cookie, method, path, body);
+        expect({ method, path, status: result.status, code: result.code }).toEqual({
+          method,
+          path,
           status: 403,
-          code: 'VERIFICATION_PENDING',
+          code: 'ID_REQUIRED',
         });
       }
-    });
 
-    it(`still lets every read through while the latest row is ${status}`, async () => {
-      const user = await signedInUser();
-      await makeIdVerification(user.id, { status });
-
-      for (const path of READS) {
-        const result = await call(user.cookie, 'GET', path);
-        expect({ path, status: result.status }).toEqual({ path, status: 200 });
+      // Through the gate means whatever the route itself answers: a validation
+      // error or a 404 here, never a refusal of the account.
+      for (const { method, path, body } of OPEN) {
+        const result = await call(user.cookie, method, path, body);
+        expect({ method, path, refused: result.status === 401 || result.status === 403 }).toEqual({
+          method,
+          path,
+          refused: false,
+        });
       }
     });
   }
 
-  it('lets the allowlist through, query string and trailing slash included, and nothing near it', async () => {
+  it('lets a verified account through to every route', async () => {
     const user = await signedInUser();
-    await makeIdVerification(user.id);
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
 
-    // Through the gate means whatever the route itself answers — here a
-    // validation error, never VERIFICATION_PENDING.
-    for (const path of [
-      '/verification/submission',
-      '/verification/submission?x=1',
-      '/verification/upload-url/',
-      '/me/password',
-    ]) {
-      const result = await call(user.cookie, 'POST', path, {});
-      expect({ path, code: result.code }).not.toEqual({ path, code: 'VERIFICATION_PENDING' });
-    }
-
-    for (const path of ['/verification/submissions', '/me/password-reset', '/me/profile']) {
-      const result = await call(user.cookie, 'POST', path, {});
-      expect({ path, code: result.code }).toEqual({ path, code: 'VERIFICATION_PENDING' });
-    }
-  });
-
-  it('lets an account choose its view and read its own notifications, and nothing that looks like them', async () => {
-    const user = await signedInUser();
-    await makeIdVerification(user.id);
-
-    // Private to the account: nobody else sees either.
-    for (const [method, path, body] of [
-      ['PATCH', '/me/view-mode', { viewMode: 'creative' }],
-      ['POST', '/notifications/read-all', undefined],
-      ['POST', `/notifications/${SOME_ID}/read`, undefined],
-    ] as const) {
+    for (const { method, path, body } of [...NEEDS_ID, ...OPEN]) {
       const result = await call(user.cookie, method, path, body);
-      expect({ path, code: result.code }).not.toEqual({ path, code: 'VERIFICATION_PENDING' });
-    }
-
-    for (const [method, path] of [
-      ['POST', `/notifications/${SOME_ID}/read/extra`],
-      ['POST', `/notifications/${SOME_ID}`],
-      ['PUT', '/me/view-mode/x'],
-    ] as const) {
-      const result = await call(user.cookie, method, path, {});
-      expect({ path, code: result.code }).toEqual({ path, code: 'VERIFICATION_PENDING' });
+      expect({ method, path, refused: result.status === 401 || result.status === 403 }).toEqual({
+        method,
+        path,
+        refused: false,
+      });
     }
   });
 
-  it('never touches an account with no row, or a verified one', async () => {
-    const legacy = await signedInUser();
-    const verified = await signedInUser();
-    await makeIdVerification(verified.id, { status: 'verified', decidedAt: new Date() });
+  it('goes by the latest ID: verified after a try again is verified', async () => {
+    const user = await signedInUser();
+    await makeIdVerification(user.id, {
+      status: 'declined_retry',
+      decidedAt: new Date(),
+      createdAt: new Date(Date.now() - 60_000),
+    });
+    await makeIdVerification(user.id, { status: 'verified', decidedAt: new Date() });
 
-    for (const user of [legacy, verified]) {
-      const result = await call(user.cookie, 'PATCH', '/me/view-mode', { viewMode: 'hiring' });
-      expect(result.code).not.toBe('VERIFICATION_PENDING');
-    }
+    expect((await call(user.cookie, 'POST', '/postings', {})).code).toBe('VALIDATION_ERROR');
+  });
+
+  it('asks who is signed in before it asks for an ID', async () => {
+    const result = await call('', 'POST', '/postings', {});
+    expect(result).toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
   });
 
   it('ends a session whose ID was declined as not from Biliran, with the reason', async () => {

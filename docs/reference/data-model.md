@@ -386,14 +386,14 @@ Indexes: `profile_id`, `subject_user_id`, `organization_id`, `id_verification_id
 
 ## `id_verifications`
 
-One row per ID submission by an account registered after ID verification
-switches on ([ADR 0057](../decisions/0057-new-accounts-are-verified-with-a-biliran-id.md),
-[plan 0053](../plans/0053-id-verification-for-new-accounts.md)). An account's
-state is its **latest** row. **No row means not required**, which is every
-account that existed before — nothing may treat "no row" as pending. A
+One row per ID submission
+([ADR 0057](../decisions/0057-new-accounts-are-verified-with-a-biliran-id.md)),
+needed before a creative page goes public, for a work agreement and for a job post
+([ADR 0065](../decisions/0065-an-id-is-needed-to-go-public-not-to-join.md)).
+An account's state is its **latest** row. **No row means no ID sent yet.** A
 resubmission after *try again* is a new row with its own decision and its own
-7 days. Registration writes the first row, `pending` and unsubmitted, in the
-same transaction as the account (plan 0053 Phase 5).
+7 days. A `pending` row with no `submitted_at` was written by a registration
+before ADR 0065, and means the same as no row.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -403,7 +403,7 @@ same transaction as the account (plan 0053 Phase 5).
 | `id_type` | `text` null | A slug from `IdType` in `contracts/verification.ts`. Text, not an enum: the accepted list is the issue's and will change |
 | `front_key` / `back_key` | `text` null | Object keys in the **private** ID bucket (`SUPABASE_ID_BUCKET`), under `ids/<user_id>/`. `back_key` null for a single-page document. Never returned by a non-admin endpoint, never logged |
 | `id_consent_at` | `timestamptz` null | When the person agreed to the ID consent sentence, separate from the privacy consent on `users` |
-| `submitted_at` | `timestamptz` null | Null while the open row waits for photos |
+| `submitted_at` | `timestamptz` null | Null on an open row that never got its photos |
 | `decided_at` | `timestamptz` null | The **latest** decision: first decision, reversal or appeal outcome. The 7 days run from it |
 | `images_deleted_at` | `timestamptz` null | Set by the sweep once both objects are gone |
 | `reviewed_by` | `uuid` FK null → `users.id` | `ON DELETE SET NULL` |
@@ -416,7 +416,7 @@ same transaction as the account (plan 0053 Phase 5).
 
 Indexes:
 - `id_verifications_user_created_idx` on `(user_id, created_at)` — the latest
-  row, read by the browse-only gate
+  row, read by `requireAuth` on every request
 - `id_verifications_queue_idx` on `submitted_at`, partial
   `where status in ('pending', 'appealed') and submitted_at is not null`
 - `id_verifications_sweep_idx` on `decided_at`, partial

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { db } from '../../db/index.js';
 import { users } from '../../db/schema/index.js';
 import { requireAuth } from '../../middleware/require-auth.js';
+import { requireVerifiedId } from '../../middleware/require-verified-id.js';
 import {
   listPostingsQuerySchema,
   patchPostingBodySchema,
@@ -35,12 +36,14 @@ postingsRouter.get('/mine', requireAuth, async (req, res) => {
   res.json({ data: await listMine(req.session.userId!) });
 });
 
-postingsRouter.post('/', requireAuth, async (req, res) => {
+// A posting is public at once, with no approval, so it needs a verified ID
+// (ADR 0065). Closing or deleting one does not.
+postingsRouter.post('/', requireAuth, requireVerifiedId, async (req, res) => {
   const input = postingBodySchema.parse(req.body);
   res.status(201).json({ data: await createPosting(req.session.userId!, input) });
 });
 
-postingsRouter.patch('/:id', requireAuth, async (req, res) => {
+postingsRouter.patch('/:id', requireAuth, requireVerifiedId, async (req, res) => {
   const id = postingIdSchema.parse(req.params.id);
   const input = patchPostingBodySchema.parse(req.body);
   res.json({ data: await updatePosting(req.session.userId!, id, input) });

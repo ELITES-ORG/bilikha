@@ -9,8 +9,10 @@ import { db } from '../../db/index.js';
 import { idVerifications, moderationActions, notifications } from '../../db/schema/index.js';
 import { hashPassword } from '../../lib/password.js';
 import { createSignedDownload, idStorageReady } from '../../lib/storage.js';
-import { makeAdmin, makeIdVerification, makeUser, PASSWORD, suspend } from '../../test/factories.js';
+import { makeAdmin, makeCreative, makeIdVerification, makeUser, PASSWORD, suspend } from '../../test/factories.js';
+import { getPublishedBySlug } from '../profiles/profiles.service.js';
 import { hashIdNumber } from '../verification/id-number.js';
+import { getProfile } from './admin.service.js';
 
 /**
  * Changing an ID decision within its 7 days, and answering an appeal (ADR
@@ -180,11 +182,11 @@ describe('ID decisions after the first', () => {
 
       const signedIn = await signIn(user.username);
       expect(signedIn.status).toBe(200);
-      const write = await call(signedIn.cookie, 'PATCH', '/me/profile', {});
-      expect(write.error?.code).not.toBe('VERIFICATION_PENDING');
+      const write = await call(signedIn.cookie, 'POST', '/postings', {});
+      expect(write.error?.code).toBe('VALIDATION_ERROR');
     });
 
-    it('turns a verify into try again: the open session ends with the reason', async () => {
+    it('turns a verify into try again: still signed in, told why, and job posts close', async () => {
       const { cookie } = await admin();
       const user = await person();
       await decided(user.id, 'verified');
@@ -198,8 +200,30 @@ describe('ID decisions after the first', () => {
 
       expect(result.status).toBe(200);
       const next = await call(session, 'GET', '/auth/me');
-      expect(next.status).toBe(401);
-      expect(next.error.details).toEqual({ kind: 'retry', reason: 'The back photo is of a different card.' });
+      expect(next.status).toBe(200);
+      expect(next.data.idVerification).toMatchObject({
+        status: 'declined_retry',
+        reason: 'The back photo is of a different card.',
+      });
+      expect((await call(session, 'POST', '/postings', {})).error?.code).toBe('ID_REQUIRED');
+    });
+
+    it('takes a published page back to review when a verify is overturned, either way', async () => {
+      const { cookie } = await admin();
+      for (const decision of ['retry', 'final'] as const) {
+        const { user, profile } = await makeCreative({ profile: { editedSinceReviewAt: new Date() } });
+        const other = await makeCreative();
+        const row = await decided(user.id, 'verified');
+        await getPublishedBySlug(profile.slug);
+
+        expect((await change(cookie, row.id, { decision, reason: 'A different card.' })).status).toBe(200);
+
+        await expect(getPublishedBySlug(profile.slug)).rejects.toMatchObject({ status: 404 });
+        const page = await getProfile(profile.id);
+        expect(page).toMatchObject({ status: 'pending_review', editedSinceReviewAt: null, idStatus: 'declined' });
+        expect(page.history.map((entry) => entry.action)).toEqual(['returned_to_pending']);
+        expect((await getProfile(other.profile.id)).status).toBe('published');
+      }
     });
 
     it('turns a verify into not from Biliran, and the notice offers the appeal', async () => {

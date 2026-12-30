@@ -32,9 +32,10 @@ export const notificationTypeEnum = pgEnum('notification_type', [
   'organization_rejected',
   'organization_invited',
   'organization_invitation_accepted',
-  // Admitted under ADR 0030 for the same reason: verifying an ID is what lifts
-  // a new account out of browse-only (ADR 0057), and the person is waiting on
-  // it. Declines need no notification — they end the session with the reason.
+  // Admitted under ADR 0030 for the same reason: verifying an ID opens work
+  // agreements and job posts (ADR 0065), and the person is waiting on it. A
+  // decline needs none: *try again* is a banner on every page, and *not from
+  // Biliran* ends the session with the reason.
   'id_verified',
   // Content review (ADR 0058). An offer or a change to it was approved, or
   // was not (with the reason); a new photo, logo or cover (ADR 0061) was not

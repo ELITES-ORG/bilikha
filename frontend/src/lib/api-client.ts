@@ -23,7 +23,7 @@ export const apiClient = axios.create({
 /**
  * An answer from the API, keeping what the server said about it. The message is
  * the one worth showing; `code` and `details` let a screen act on the kind of
- * refusal — a decline's reason, a browse-only account — without parsing text.
+ * refusal — a decline's reason, an ID still needed — without parsing text.
  */
 export class ApiError extends Error {
   readonly status: number;
@@ -81,8 +81,8 @@ export function toApiError(error: unknown): Error {
     // A failed validation is explained beside each box (lib/form-errors.ts).
     // Its own sentence, and a server fault's, say nothing a person can use.
     const message =
-      code === 'VERIFICATION_PENDING'
-        ? en['verification.pending.explain']
+      code === 'ID_REQUIRED'
+        ? en['verification.required.any']
         : code === 'VALIDATION_ERROR' || code === 'INTERNAL_SERVER_ERROR'
           ? en['forms.unexpected']
           : (body?.error?.message ?? en['forms.unexpected']);

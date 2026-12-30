@@ -13,6 +13,8 @@ import { useAgreement } from '@/features/agreements/api';
 import { AgreementComposer } from '@/features/agreements/AgreementComposer';
 import { MessageAgreementBlock } from '@/features/agreements/AgreementCard';
 import { AgreementReviewActions } from '@/features/agreements/AgreementReviewActions';
+import { IdRequiredNote } from '@/features/verification/IdRequiredNote';
+import { useIdStanding } from '@/features/verification/useIdStanding';
 import {
   useBlockUser,
   useConversationThread,
@@ -170,6 +172,8 @@ export function ConversationPage() {
   const [trayOpen, setTrayOpen] = useState(false);
 
   const isCreative = thread.data?.role === 'creative';
+  // Sending a work agreement needs a verified ID (ADR 0065).
+  const { blocked: idNeeded } = useIdStanding();
 
   /**
    * The newest agreement in the thread still awaiting the client's response.
@@ -571,7 +575,9 @@ export function ConversationPage() {
                */}
               {!blocked && isCreative && (composer === 'open' || openRecord?.revisionRequestedAt) && (
                 <div className="mt-8 border-t border-hairline pt-6">
-                  {composer === 'open' ? (
+                  {composer === 'open' && idNeeded ? (
+                    <IdRequiredNote action="send" onClose={() => setComposer('closed')} />
+                  ) : composer === 'open' ? (
                     <AgreementComposer
                       key={openRecord?.id ?? 'new'}
                       conversationId={id!}

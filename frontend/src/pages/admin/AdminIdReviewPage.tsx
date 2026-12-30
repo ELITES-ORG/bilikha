@@ -59,15 +59,15 @@ const CHANGE_LABEL: Record<IdDecision, string> = {
 
 /** What a change does to the person, said before it is made. */
 const CHANGE_EFFECT: Record<IdDecision, string> = {
-  verify: 'They can sign in and use their account, and are told their ID is verified.',
-  retry: 'They are signed out, shown the reason, and can sign in to submit their ID again.',
+  verify: 'They can use their account, work agreements and job posts included, and are told their ID is verified.',
+  retry: 'They stay signed in, see the reason, and can submit their ID again. Their page is not public, and work agreements and job posts stay closed, until it is verified.',
   final: 'They are signed out and cannot sign in. They can appeal once, within 7 days.',
 };
 
 const EMPTY_DRAFT: DecisionDraft = { reason: '', idNumber: '', noIdNumber: false, acknowledgeMatch: false };
 
 /**
- * One new account's ID (ADR 0057). The photos come as links signed for at most
+ * One person's ID (ADR 0057). The photos come as links signed for at most
  * five minutes, never past the 7 days after a decision, and opening this page
  * is recorded against the administrator. English only, like every admin screen.
  */
@@ -716,7 +716,7 @@ function AppealPanel({ detail, photosShown }: { detail: AdminIdVerificationDetai
         <div className="space-y-3">
           <p className="text-sm text-ink-muted">
             {outcome === 'grant'
-              ? 'They can sign in and use their account, and are told their ID is verified.'
+              ? 'They can use their account, work agreements and job posts included, and are told their ID is verified.'
               : 'The decline stands for good: there is no second appeal. They see the reason when they try to sign in.'}
           </p>
           <Textarea
@@ -873,7 +873,7 @@ function DecisionPanel({ detail, photosShown }: { detail: AdminIdVerificationDet
         <div className="space-y-2 border-t border-hairline pt-4">
           <p className="text-sm text-ink-muted">
             {declining === 'retry'
-              ? 'They are signed out, shown the reason, and can sign in to submit their ID again.'
+              ? 'They stay signed in, see the reason, and can submit their ID again. Their page is not public, and work agreements and job posts stay closed, until it is verified.'
               : 'They are signed out and cannot sign in again. Record the ID number or tick that there is none.'}
           </p>
           <Button

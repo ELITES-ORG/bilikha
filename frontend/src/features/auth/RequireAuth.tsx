@@ -7,7 +7,7 @@ import { guardRedirect } from './guard-redirect';
 export { CHANGE_PASSWORD_PATH } from './guard-redirect';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { data: user, isPending, isPlaceholderData } = useCurrentUser();
+  const { data: user, isPending } = useCurrentUser();
   const location = useLocation();
 
   // Not a redirect while resolving — that would bounce a signed-in user to
@@ -21,17 +21,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   /**
-   * An administrator reset this password (ADR 0051), or the account still owes
-   * its ID (ADR 0057). The API refuses what either blocks, so without this the
-   * person would walk into a 403 on whatever they tapped and have no idea why.
-   * The guard on the server is what enforces it; this is what explains it.
-   * `guardRedirect` decides which comes first.
+   * An administrator reset this password (ADR 0051). The API refuses everything
+   * until it is changed, so without this the person would walk into a 403 on
+   * whatever they tapped and have no idea why. The guard on the server is what
+   * enforces it; this is what explains it.
    */
-  const redirect = guardRedirect(user, location.pathname, isPlaceholderData);
-  if (redirect) {
-    // Where they were going, so the ID step can say why they are there.
-    return <Navigate to={redirect} state={{ from: location.pathname }} replace />;
-  }
+  const redirect = guardRedirect(user, location.pathname);
+  if (redirect) return <Navigate to={redirect} replace />;
 
   return <>{children}</>;
 }

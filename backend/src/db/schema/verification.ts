@@ -3,11 +3,12 @@ import { sql } from 'drizzle-orm';
 import { users } from './users.js';
 
 /**
- * ID verification for accounts registered after it ships (ADR 0057).
+ * ID verification (ADR 0057), needed for a work agreement or a job post
+ * (ADR 0065).
  *
  * `appealed` is a *not from Biliran* decline whose appeal is open. An account's
- * state is its latest row; **no row means not required**, which is every
- * account that existed before this — nothing may treat "no row" as pending.
+ * state is its latest row; **no row means no ID sent yet**. So does a `pending`
+ * row with no `submitted_at`, which registration wrote until ADR 0065.
  */
 export const idVerificationStatusEnum = pgEnum('id_verification_status', [
   'pending',
@@ -65,7 +66,7 @@ export const idVerifications = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // "The latest row" is read on every request by the browse-only gate.
+    // "The latest row" is read on every request by `requireAuth`.
     index('id_verifications_user_created_idx').on(table.userId, table.createdAt),
     // The admin queue, oldest first. There is no deadline for a review.
     index('id_verifications_queue_idx')

@@ -323,13 +323,13 @@ describe('ID review', () => {
   });
 
   describe('the decision', () => {
-    it('verifies with a number, records it as a hash only, notifies, and lifts browse-only on the same session', async () => {
+    it('verifies with a number, records it as a hash only, notifies, and opens job posts on the same session', async () => {
       const { user: reviewer, cookie } = await admin();
       const user = await person();
       const userCookie = await signIn(user.username);
       const row = await submitted(user.id);
-      // Browse-only before.
-      expect((await call(userCookie, 'PATCH', '/me/profile', {})).error?.code).toBe('VERIFICATION_PENDING');
+      // Closed before.
+      expect((await call(userCookie, 'POST', '/postings', {})).error?.code).toBe('ID_REQUIRED');
 
       const result = await decide(cookie, row.id, { decision: 'verify', idNumber: ID_NUMBER });
 
@@ -349,10 +349,35 @@ describe('ID review', () => {
         .where(and(eq(notifications.userId, user.id), eq(notifications.type, 'id_verified')));
       expect(told).toHaveLength(1);
       // The gate reads the latest row on every request: no sign-in needed.
-      expect((await call(userCookie, 'PATCH', '/me/profile', {})).error?.code).not.toBe('VERIFICATION_PENDING');
+      expect((await call(userCookie, 'POST', '/postings', {})).error?.code).toBe('VALIDATION_ERROR');
     });
 
-    it('a decline ends every session, legacy ones included, and the next request says why', async () => {
+    it('a try again leaves the person signed in, told why, with job posts still closed', async () => {
+      const { cookie } = await admin();
+      const user = await person();
+      const userCookie = await signIn(user.username);
+      const row = await submitted(user.id);
+
+      const result = await decide(cookie, row.id, {
+        decision: 'retry',
+        reason: 'The back is too blurred to read.',
+      });
+
+      expect(result.status).toBe(200);
+      const me = await call(userCookie, 'GET', '/auth/me');
+      expect(me.status).toBe(200);
+      expect(me.data.idVerification).toMatchObject({
+        status: 'declined_retry',
+        reason: 'The back is too blurred to read.',
+      });
+      expect((await call(userCookie, 'POST', '/postings', {})).error?.code).toBe('ID_REQUIRED');
+      expect((await decisionRows(row.id))[0]).toMatchObject({
+        action: 'id_declined_retry',
+        reason: 'The back is too blurred to read.',
+      });
+    });
+
+    it('not from Biliran ends every session, legacy ones included, and the next request says why', async () => {
       const { cookie } = await admin();
       const user = await person();
       const userCookie = await signIn(user.username);
@@ -366,29 +391,30 @@ describe('ID review', () => {
       });
 
       const result = await decide(cookie, row.id, {
-        decision: 'retry',
-        reason: 'The back is too blurred to read.',
+        decision: 'final',
+        idNumber: ID_NUMBER,
+        reason: 'The address is outside Biliran.',
       });
 
       expect(result.status).toBe(200);
       const rewritten = await db.select().from(sessions).where(eq(sessions.userId, user.id));
       expect(rewritten).toHaveLength(0);
       const all = await db.select().from(sessions);
-      const theirs = all.filter((session) => session.data.includes('The back is too blurred'));
+      const theirs = all.filter((session) => session.data.includes('The address is outside Biliran.'));
       expect(theirs.length).toBeGreaterThanOrEqual(2);
       for (const session of theirs) {
         const data = JSON.parse(session.data) as Record<string, unknown>;
         expect(data.userId).toBeUndefined();
-        expect(data.declineNotice).toEqual({ kind: 'retry', reason: 'The back is too blurred to read.' });
+        expect(data.declineNotice).toMatchObject({ kind: 'final', reason: 'The address is outside Biliran.' });
         expect(data.cookie).toBeDefined();
       }
       const next = await call(userCookie, 'GET', '/auth/me');
       expect(next.status).toBe(401);
       expect(next.error.code).toBe('ID_DECLINED');
-      expect(next.error.details).toEqual({ kind: 'retry', reason: 'The back is too blurred to read.' });
+      expect(next.error.details).toMatchObject({ kind: 'final', reason: 'The address is outside Biliran.' });
       expect((await decisionRows(row.id))[0]).toMatchObject({
-        action: 'id_declined_retry',
-        reason: 'The back is too blurred to read.',
+        action: 'id_declined_final',
+        reason: 'The address is outside Biliran.',
       });
     });
 

@@ -149,9 +149,9 @@ describe('sign-in and the current user with ID verification', () => {
     });
   });
 
-  it('shows the status on /auth/me, null for an account that needs none, and never a key', async () => {
+  it('shows the status on /auth/me, null for an account that sent no ID, and never a key', async () => {
     const pending = await account();
-    const legacy = await account();
+    const unsent = await account();
     await makeIdVerification(pending.id, {
       submittedAt: new Date(),
       idType: 'drivers_license',
@@ -160,7 +160,7 @@ describe('sign-in and the current user with ID verification', () => {
     });
 
     const pendingLogin = await login(pending.username);
-    const legacyLogin = await login(legacy.username);
+    const unsentLogin = await login(unsent.username);
     const me = await fetch(`${base}/auth/me`, { headers: { cookie: pendingLogin.cookie! } });
     const meText = await me.text();
 
@@ -170,7 +170,7 @@ describe('sign-in and the current user with ID verification', () => {
       reason: null,
       decidedAt: null,
     });
-    expect(legacyLogin.body.data?.idVerification).toBeNull();
+    expect(unsentLogin.body.data?.idVerification).toBeNull();
     for (const text of [pendingLogin.text, meText]) {
       expect(text).not.toContain('ids/');
       expect(text).not.toContain('token=');

@@ -13,12 +13,12 @@ export function AdminPeoplePage() {
     <Container width="wide" className="py-(--section-gap)">
       <AdminPageHeader
         title="People"
-        description="Who people are: the ID a new account registers with, and the photo people use to represent themselves."
+        description="Who people are: the ID they send to verify themselves, and the photo people use to represent themselves."
       />
 
       <AdminSection
         title="ID checks"
-        description="Check each new account's ID against what they registered with: a Biliran address or issuer, and 18 or older. Until you verify it, the account can only browse. Every time you open an ID it is recorded against you."
+        description="Check each person's ID against what they registered with: a Biliran address or issuer, and 18 or older. Until you verify it, their page cannot go public, and they cannot make a work agreement or post a job, so check this daily. Every time you open an ID it is recorded against you."
       >
         <IdCheckQueue />
       </AdminSection>

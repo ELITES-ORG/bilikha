@@ -6,7 +6,6 @@ import { CHANGE_PASSWORD_PATH, guardRedirect } from '@/features/auth/guard-redir
 import {
   afterRegistrationPath,
   idStepPathFor,
-  inRegistrationFlow,
   appealFormProblem,
   appealOpenUntil,
   clearDeclineNotice,
@@ -15,10 +14,8 @@ import {
   showVerifiedNotice,
   verifiedNoticeKey,
   ID_STEP_PATH,
-  isBrowseOnly,
-  needsIdStep,
+  idStanding,
   readDeclineNotice,
-  sentFromLockedPage,
   storeDeclineNotice,
 } from './status';
 
@@ -60,80 +57,39 @@ function memoryStore(): StorageLike & { items: Map<string, string> } {
 }
 
 describe('where an account stands', () => {
-  it('owes its ID when unsent or sent back, never when there is no verification', () => {
-    expect(needsIdStep(user(unsent))).toBe(true);
-    expect(needsIdStep(user(retry))).toBe(true);
-    expect(needsIdStep(user(waiting))).toBe(false);
-    expect(needsIdStep(user(verified))).toBe(false);
-    expect(needsIdStep(user(null))).toBe(false);
-    expect(needsIdStep(null)).toBe(false);
+  it('needs an ID when none was sent, whether or not an older registration left a row', () => {
+    expect(idStanding(user(null))).toBe('needed');
+    expect(idStanding(user(unsent))).toBe('needed');
   });
 
-  it('is browse-only while pending or sent back, and never without a verification', () => {
-    expect(isBrowseOnly(user(unsent))).toBe(true);
-    expect(isBrowseOnly(user(waiting))).toBe(true);
-    expect(isBrowseOnly(user(retry))).toBe(true);
-    expect(isBrowseOnly(user(verified))).toBe(false);
-    expect(isBrowseOnly(user(null))).toBe(false);
+  it('is waiting, sent back, or verified', () => {
+    expect(idStanding(user(waiting))).toBe('review');
+    expect(idStanding(user(retry))).toBe('declined');
+    expect(idStanding(user(verified))).toBe('verified');
+  });
+
+  it('has no standing when signed out, or closed by its ID', () => {
+    expect(idStanding(null)).toBeNull();
+    expect(idStanding(undefined)).toBeNull();
+    expect(idStanding(user({ status: 'declined_final', submitted: true, reason: 'x' }))).toBeNull();
+    expect(idStanding(user({ status: 'appealed', submitted: true, reason: 'x' }))).toBeNull();
   });
 });
 
 describe('the signed-in guard', () => {
-  it('sends a forced password change first, and never away from its own page', () => {
-    const locked = user(unsent, true);
+  it('sends a forced password change to its own page, and never away from it', () => {
+    const locked = user(null, true);
 
-    expect(guardRedirect(locked, '/directory', false)).toBe(CHANGE_PASSWORD_PATH);
-    expect(guardRedirect(locked, ID_STEP_PATH, false)).toBe(CHANGE_PASSWORD_PATH);
-    expect(guardRedirect(locked, CHANGE_PASSWORD_PATH, false)).toBeNull();
+    expect(guardRedirect(locked, '/directory')).toBe(CHANGE_PASSWORD_PATH);
+    expect(guardRedirect(locked, ID_STEP_PATH)).toBe(CHANGE_PASSWORD_PATH);
+    expect(guardRedirect(locked, CHANGE_PASSWORD_PATH)).toBeNull();
   });
 
-  it('then sends an ID still owed to the ID step, and never away from it', () => {
-    expect(guardRedirect(user(unsent), '/directory', false)).toBe(ID_STEP_PATH);
-    expect(guardRedirect(user(retry), '/messages', false)).toBe(ID_STEP_PATH);
-    expect(guardRedirect(user(unsent), ID_STEP_PATH, false)).toBeNull();
-  });
-
-  it('opens Account and Security without an ID, and nothing else of the account', () => {
-    for (const account of [user(unsent), user(retry)]) {
-      expect(guardRedirect(account, '/account', false)).toBeNull();
-      expect(guardRedirect(account, '/account/security', false)).toBeNull();
-      expect(guardRedirect(account, '/account/security/', false)).toBeNull();
-      for (const path of ['/account/profile', '/account/offers', '/messages', '/history', '/notifications']) {
-        expect(guardRedirect(account, path, false), path).toBe(ID_STEP_PATH);
+  it('never sends anyone away over an ID', () => {
+    for (const verification of [null, unsent, waiting, retry, verified]) {
+      for (const path of ['/directory', '/messages', '/account/profile', '/postings/new', ID_STEP_PATH]) {
+        expect(guardRedirect(user(verification), path), path).toBeNull();
       }
-    }
-    // A forced password change still comes first.
-    expect(guardRedirect(user(unsent, true), '/account', false)).toBe(CHANGE_PASSWORD_PATH);
-  });
-
-  it('explains the ID step only to someone sent there from a locked page', () => {
-    for (const from of ['/messages', '/messages/abc', '/history', '/notifications']) {
-      expect(sentFromLockedPage(from), from).toBe(true);
-    }
-    for (const from of [undefined, null, '/welcome/profile', '/messages-of-mine', '/account/profile']) {
-      expect(sentFromLockedPage(from), String(from)).toBe(false);
-    }
-  });
-
-  it('cannot loop: following each redirect once always lands somewhere that stays', () => {
-    for (const account of [user(unsent, true), user(unsent), user(retry, true), user(waiting)]) {
-      let path = '/directory';
-      for (let hop = 0; hop < 3; hop += 1) {
-        const next = guardRedirect(account, path, false);
-        if (!next) break;
-        path = next;
-      }
-      expect(guardRedirect(account, path, false)).toBeNull();
-    }
-  });
-
-  it("does not act on the device's remembered session, only on the server's answer", () => {
-    expect(guardRedirect(user(unsent), '/directory', true)).toBeNull();
-  });
-
-  it('leaves a submitted, verified or legacy account where it is', () => {
-    for (const verification of [waiting, verified, null]) {
-      expect(guardRedirect(user(verification), '/account', false)).toBeNull();
     }
   });
 });
@@ -235,41 +191,22 @@ describe('the appeal on the sign-in screen', () => {
   });
 });
 
-describe('registration goes through the ID step', () => {
-  // How the ID step and the intent page each read their own `next`.
-  const nextOf = (path: string) => new URL(path, 'http://x').searchParams.get('next');
-
-  it('goes to the ID step, then the intent question, then where the person was going', () => {
+describe('where registration goes', () => {
+  it('asks what brings them, then goes where the person was going, with no ID on the way', () => {
     const start = afterRegistrationPath('/creatives/ana?tab=offers&x=1');
-    expect(start.startsWith('/welcome/id?next=')).toBe(true);
-
-    const afterId = nextOf(start)!;
-    expect(afterId.startsWith('/welcome?next=')).toBe(true);
-    expect(inRegistrationFlow(afterId)).toBe(true);
-
-    expect(nextOf(afterId)).toBe('/creatives/ana?tab=offers&x=1');
+    expect(start.startsWith('/welcome?next=')).toBe(true);
+    expect(new URL(start, 'http://x').searchParams.get('next')).toBe('/creatives/ana?tab=offers&x=1');
   });
 
-  it('goes to the intent question with no destination when there was none, or an unsafe one', () => {
-    expect(afterRegistrationPath(null)).toBe('/welcome/id?next=%2Fwelcome');
-    expect(afterRegistrationPath('https://evil.example')).toBe('/welcome/id?next=%2Fwelcome');
-    expect(afterRegistrationPath('//evil.example')).toBe('/welcome/id?next=%2Fwelcome');
-  });
-
-  it('counts the ID step as part of registration only on its way to the intent question', () => {
-    expect(inRegistrationFlow('/welcome')).toBe(true);
-    expect(inRegistrationFlow('/welcome?next=%2Fdirectory')).toBe(true);
-    expect(inRegistrationFlow('/directory')).toBe(false);
-    expect(inRegistrationFlow('/welcome/profile')).toBe(false);
+  it('carries no destination when there was none, or an unsafe one', () => {
+    for (const next of [null, 'https://evil.example', '//evil.example']) {
+      expect(afterRegistrationPath(next)).toBe('/welcome');
+    }
   });
 });
 
-describe('signing in with an ID still owed', () => {
-  it('goes to the ID step, keeping where the person was going', () => {
-    expect(idStepPathFor('/creatives/ana')).toBe('/welcome/id?next=%2Fcreatives%2Fana');
-  });
-
-  it('adds nothing for the sign-in screen\'s own default', () => {
-    expect(idStepPathFor('/')).toBe('/welcome/id');
+describe('going to add an ID', () => {
+  it('comes back to where the person was', () => {
+    expect(idStepPathFor('/messages/abc?offerId=1')).toBe('/welcome/id?next=%2Fmessages%2Fabc%3FofferId%3D1');
   });
 });
