@@ -159,7 +159,7 @@ export function RegisterPage() {
         termsAccepted: true,
       });
       clearDraft();
-      // The ID step first, then the intent question (ADR 0057, plan 0053 Step 5.2).
+      // Straight to the intent question: no ID is asked for here (ADR 0065).
       const welcome = afterRegistrationPath(nextRaw);
       if (!playTransition('bloom', welcome, { label: SESSION_LABEL, origin })) void navigate(welcome);
     } catch (error) {

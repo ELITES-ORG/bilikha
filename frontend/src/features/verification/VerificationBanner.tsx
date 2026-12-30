@@ -1,34 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BadgeCheck, CircleAlert, Clock3, IdCard, X } from 'lucide-react';
+import { BadgeCheck, CircleAlert, Clock3, X } from 'lucide-react';
 import { Badge, Container } from '@/components/ui';
 import { useCurrentUser } from '@/features/auth/api';
 import { useI18n, type ResolvedMessage } from '@/i18n/i18n-context';
 import { accountNotice } from './notices';
 import {
   ID_STEP_PATH,
-  needsIdStep,
   readVerifiedSeen,
   rememberVerifiedSeen,
   verifiedNoticeKey,
 } from './status';
 
-/** Profile setup outside registration: the account page's own entry to it. */
-const PROFILE_SETUP_PATH = '/welcome/profile?from=account';
-
 /**
  * Where an account stands on its ID (ADR 0057), pinned on every page by
- * `PinnedBanners`. While the ID is not yet verified it cannot be dismissed: the
- * account can only browse until this goes away, and every page should say so.
+ * `PinnedBanners`. Only once an ID has been sent: whatever needs one asks
+ * for it there (ADR 0065). While it is being checked, or after it was sent
+ * back, it cannot be dismissed.
  *
  * Once verified, it says so for a week, until closed: the "being verified"
  * strip would otherwise just vanish, and a person who was waiting, or who
  * appealed, should be told plainly that they are in.
  *
- * No verification at all — every account that existed before this shipped —
- * shows nothing. Nor does an account whose creative profile matters more right
- * now: `accountNotice` picks one notice, and `RegistrationStatusBanner` shows
- * the others.
+ * An account whose creative profile matters more right now sees that instead:
+ * `accountNotice` picks one notice, and `RegistrationStatusBanner` shows the
+ * others.
  */
 export function VerificationBanner() {
   const { data: user } = useCurrentUser();
@@ -46,15 +42,6 @@ export function VerificationBanner() {
         icon={<BadgeCheck className="size-4" aria-hidden="true" />}
         label={message('verification.banner.verified.label')}
         text={message('verification.banner.verified.message')}
-        // A creative who registered had to wait for this to add a profile: the
-        // intent step said they would be shown where (plan 0053 Step 5.2).
-        action={
-          user!.profileStatus === null ? (
-            <Link to={PROFILE_SETUP_PATH} className="u-tap link-underline font-medium">
-              <Copy message={message('verification.banner.verified.action')} />
-            </Link>
-          ) : undefined
-        }
         dismiss={{
           label: message('verification.banner.verified.dismiss'),
           onDismiss: () => {
@@ -67,23 +54,7 @@ export function VerificationBanner() {
   }
 
   // On the ID step itself, the page is the explanation.
-  if (pathname === ID_STEP_PATH && needsIdStep(user)) return null;
-
-  if (notice === 'id_needed') {
-    return (
-      <Strip
-        tone="warning"
-        icon={<IdCard className="size-4" aria-hidden="true" />}
-        label={message('verification.banner.missing.label')}
-        text={message('verification.banner.missing.message')}
-        action={
-          <Link to={ID_STEP_PATH} className="u-tap link-underline font-medium">
-            <Copy message={message('verification.banner.missing.action')} />
-          </Link>
-        }
-      />
-    );
-  }
+  if (pathname === ID_STEP_PATH) return null;
 
   if (notice === 'id_review') {
     return (

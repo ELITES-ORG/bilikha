@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/require-auth.js';
+import { requireVerifiedId } from '../../middleware/require-verified-id.js';
 import { messageLimiter } from '../../middleware/rate-limit.js';
 import { issueAgreementSchema } from '../agreements/agreements.schema.js';
 import { issueAgreement } from '../agreements/agreements.service.js';
@@ -92,7 +93,7 @@ conversationsRouter.get('/:id/attachments/:attachmentId/url', async (req, res) =
  * Issuing lives here because an agreement is issued *into* a thread. Everything
  * else about an agreement hangs off /agreements/:id.
  */
-conversationsRouter.post('/:id/agreements', messageLimiter, async (req, res) => {
+conversationsRouter.post('/:id/agreements', requireVerifiedId, messageLimiter, async (req, res) => {
   const id = conversationIdSchema.parse(req.params.id);
   const input = issueAgreementSchema.parse(req.body);
   const data = await issueAgreement(req.session.userId!, id, input);

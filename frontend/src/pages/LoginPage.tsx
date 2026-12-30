@@ -21,8 +21,6 @@ import {
   appealFormProblem,
   appealOpenUntil,
   clearDeclineNotice,
-  idStepPathFor,
-  needsIdStep,
   readDeclineNotice,
 } from '@/features/verification/status';
 
@@ -90,11 +88,9 @@ export function LoginPage() {
     const origin = submitOrigin(event);
 
     try {
-      const user = await login.mutateAsync({ username, password });
-      // An ID still owed comes before anywhere else (ADR 0057).
-      const destination = needsIdStep(user) ? idStepPathFor(next) : next;
-      const shown = playTransition('bloom', destination, { label: SESSION_LABEL, origin, replace: true });
-      if (!shown) void navigate(destination, { replace: true });
+      await login.mutateAsync({ username, password });
+      const shown = playTransition('bloom', next, { label: SESSION_LABEL, origin, replace: true });
+      if (!shown) void navigate(next, { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ID_DECLINED' && err.details) {
         setDeclined(err.details as IdDeclinedDetails);

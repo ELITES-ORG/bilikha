@@ -357,7 +357,7 @@ export async function makeRating(
 
 /**
  * An ID verification row. Pending and unsubmitted by default, which is what
- * registration will write (plan 0053 Phase 5); pass the status and timestamps
+ * registration wrote until ADR 0065; pass the status and timestamps
  * a test needs. No storage object is created — a test that needs one mocks
  * `lib/storage.js`.
  */

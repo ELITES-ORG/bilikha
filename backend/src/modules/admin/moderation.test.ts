@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { creativeProfiles, moderationActions } from '../../db/schema/index.js';
-import { moderate, setAccountStatus } from './admin.service.js';
-import { makeAdmin, makeCreative, makeUser } from '../../test/factories.js';
+import { getProfile, listProfiles, moderate, setAccountStatus } from './admin.service.js';
+import { makeAdmin, makeCreative, makeIdVerification, makeUser } from '../../test/factories.js';
 
 describe('moderation transitions', () => {
   it('approve publishes and writes its audit row', async () => {
     const admin = await makeAdmin();
-    const { profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
 
     await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
 
@@ -22,6 +23,67 @@ describe('moderation transitions', () => {
       .where(eq(moderationActions.profileId, profile.id));
     expect(audit).toHaveLength(1);
     expect(audit[0]?.action).toBe('approved');
+  });
+
+  it('refuses to publish a page until its owner has a verified ID, and says where the ID stands', async () => {
+    const admin = await makeAdmin();
+    const decided = { submittedAt: new Date(), decidedAt: new Date() };
+    const cases = [
+      { row: null, idStatus: 'none' },
+      { row: {}, idStatus: 'none' },
+      { row: { submittedAt: new Date() }, idStatus: 'waiting' },
+      { row: { ...decided, status: 'declined_retry' }, idStatus: 'declined' },
+      { row: { ...decided, status: 'declined_final' }, idStatus: 'declined' },
+    ] as const;
+
+    for (const { row, idStatus } of cases) {
+      const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+      const id = row ? await makeIdVerification(user.id, row) : null;
+
+      await expect(
+        moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' }),
+      ).rejects.toMatchObject({ status: 409 });
+
+      const detail = await getProfile(profile.id);
+      expect(detail).toMatchObject({
+        status: 'pending_review',
+        idStatus,
+        idVerificationId: idStatus === 'none' ? null : id!.id,
+      });
+      expect(detail.history).toHaveLength(0);
+      const { rows } = await listProfiles({ status: 'pending_review', page: 1, limit: 50 });
+      expect(rows.find((listed) => listed.id === profile.id)?.idStatus).toBe(idStatus);
+    }
+  });
+
+  it('goes by the latest ID: one verified after a try again can be published', async () => {
+    const admin = await makeAdmin();
+    const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    await makeIdVerification(user.id, {
+      status: 'declined_retry',
+      submittedAt: new Date(),
+      decidedAt: new Date(),
+      createdAt: new Date(Date.now() - 60_000),
+    });
+    const verified = await makeIdVerification(user.id, {
+      status: 'verified',
+      submittedAt: new Date(),
+      decidedAt: new Date(),
+    });
+
+    expect(await getProfile(profile.id)).toMatchObject({ idStatus: 'verified', idVerificationId: verified.id });
+    await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
+
+    expect((await getProfile(profile.id)).status).toBe('published');
+  });
+
+  it('rejects a page without waiting for an ID', async () => {
+    const admin = await makeAdmin();
+    const { profile } = await makeCreative({ profile: { status: 'pending_review' } });
+
+    await moderate({ profileId: profile.id, adminId: admin.id, action: 'rejected', reason: 'Not a real name.' });
+
+    expect((await getProfile(profile.id)).status).toBe('suspended');
   });
 
   it('reject requires a reason', async () => {

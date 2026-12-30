@@ -5,7 +5,7 @@ import { AxiosError } from 'axios';
 import { playTransition, SESSION_LABEL } from '@/components/page-transition/transition-to';
 import { apiClient, toApiError } from '@/lib/api-client';
 import { clearLastSession, readLastSession, writeLastSession } from './session-cache';
-import { isBrowseOnly } from '@/features/verification/status';
+import { idStanding } from '@/features/verification/status';
 import type { AuthUser, RegisterPayload } from './types';
 
 interface ApiResponse<T> {
@@ -60,10 +60,10 @@ export function useCurrentUser() {
     retry: false,
     staleTime: 5 * 60 * 1000,
     // While the ID waits for review, look again every minute and whenever the
-    // tab comes back, so a verification lifts browse-only without signing in
-    // again (ADR 0057). Everyone else keeps the five-minute staleness.
-    refetchInterval: (query) => (isBrowseOnly(query.state.data) ? 60_000 : false),
-    refetchOnWindowFocus: (query) => (isBrowseOnly(query.state.data) ? 'always' : true),
+    // tab comes back, so work agreements and job posts open by themselves once
+    // it is verified (ADR 0065). Everyone else keeps the five-minute staleness.
+    refetchInterval: (query) => (idStanding(query.state.data) === 'review' ? 60_000 : false),
+    refetchOnWindowFocus: (query) => (idStanding(query.state.data) === 'review' ? 'always' : true),
     ...(seed !== undefined ? { placeholderData: seed } : {}),
   });
 

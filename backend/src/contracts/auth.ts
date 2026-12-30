@@ -26,8 +26,9 @@ export interface PublicUser {
   /** An administrator reset this password; nothing works until it is changed. */
   mustChangePassword: boolean;
   /**
-   * The account's ID verification (ADR 0057). Null when none is required —
-   * every account that existed before it shipped. Never a key or a URL.
+   * The account's ID verification (ADR 0057). Null until it sends an ID, which
+   * a public page, a work agreement and a job post need (ADR 0065). Never a key
+   * or a URL.
    */
   idVerification: OwnIdVerification | null;
 }

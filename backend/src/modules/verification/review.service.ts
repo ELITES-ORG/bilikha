@@ -9,6 +9,7 @@ import { env } from '../../config/env.js';
 import { db } from '../../db/index.js';
 import {
   barangays,
+  creativeProfiles,
   idVerifications,
   moderationActions,
   municipalities,
@@ -392,15 +393,18 @@ function refuseOwnOrSuspended(found: Loaded, adminId: string): void {
 }
 
 /**
- * A decline ends every session the account holds, and leaves the reason in
- * each so the open tab can say why (ADR 0057). Rewritten, not deleted: the next
- * request finds the notice, not a bare sign-out. A *not from Biliran* decline
- * that can still be appealed says until when, so the sign-in screen can offer it.
+ * A *not from Biliran* decline ends every session the account holds, and leaves
+ * the reason in each so the open tab can say why (ADR 0057). Rewritten, not
+ * deleted: the next request finds the notice, not a bare sign-out. One that can
+ * still be appealed says until when, so the sign-in screen can offer it.
+ *
+ * *Try again* does not come here (ADR 0065): the person stays signed in, and the
+ * banner on every page asks for the ID again.
  */
 async function endSessionsWithNotice(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   userId: string,
-  notice: Omit<IdDeclinedDetails, 'kind'> & { kind: 'retry' | 'final' },
+  notice: Omit<IdDeclinedDetails, 'kind'> & { kind: 'final' },
 ): Promise<void> {
   const value = JSON.stringify({ declineNotice: notice });
   await tx
@@ -576,10 +580,28 @@ export async function decideIdVerification(input: {
       idVerificationId: row.id,
     });
 
+    // A page is public only while its owner's ID is verified (ADR 0065), so a
+    // decline takes a published one back to the review queue.
     if (input.decision !== 'verify') {
+      const [unpublished] = await tx
+        .update(creativeProfiles)
+        .set({ status: 'pending_review', editedSinceReviewAt: null, updatedAt: now })
+        .where(and(eq(creativeProfiles.userId, row.userId), eq(creativeProfiles.status, 'published')))
+        .returning({ id: creativeProfiles.id });
+      if (unpublished) {
+        await tx.insert(moderationActions).values({
+          profileId: unpublished.id,
+          adminId: input.adminId,
+          action: 'returned_to_pending',
+          reason: 'The ID of its owner is not verified.',
+        });
+      }
+    }
+
+    if (input.decision === 'final') {
       const appealUntil = appealDeadline(updated, now);
       await endSessionsWithNotice(tx, row.userId, {
-        kind: input.decision,
+        kind: 'final',
         reason,
         ...(appealUntil ? { appealUntil: appealUntil.toISOString() } : {}),
       });

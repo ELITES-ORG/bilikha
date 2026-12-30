@@ -20,7 +20,7 @@ export const enRegister = {
   'register.eyebrow': 'Join the registry',
   'register.heading': 'Create your account',
   'register.intro':
-    'Next, you add a photo of an ID from Biliran. An administrator checks it; until then you can browse offers and creatives.',
+    'Bilikha is for people from Biliran. No ID is needed to join. You add a photo of one later, to publish a creative page, make a work agreement or post a job.',
   'register.name.heading': 'Your name',
   'register.name.first': 'First name',
   'register.name.middle': 'Middle name',

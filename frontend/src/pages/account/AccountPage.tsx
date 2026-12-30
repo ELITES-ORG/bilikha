@@ -11,6 +11,7 @@ import {
   Clock,
   Eye,
   FileText,
+  IdCard,
   LockKeyhole,
   LogOut,
   MapPin,
@@ -49,6 +50,8 @@ import { useMyPostings } from '@/features/postings/api';
 import { useCreativeDomains } from '@/features/taxonomy/api';
 import { subdomainLabel } from '@/features/taxonomy/format';
 import type { CreativeDomain } from '@/features/taxonomy/types';
+import { idStepPathFor } from '@/features/verification/status';
+import { useIdStanding } from '@/features/verification/useIdStanding';
 import { useWorkSummary } from '@/features/work/api';
 import { nextAction } from '@/features/work/next-action';
 import { pbBottomNav } from '@/lib/bottom-nav';
@@ -350,6 +353,7 @@ function ModeRow() {
 
 export function AccountPage() {
   const { data: user } = useCurrentUser();
+  const { standing } = useIdStanding();
   const logout = useLogout();
   const profile = useOwnProfile();
   const hasCreative = Boolean(profile.data);
@@ -452,6 +456,20 @@ export function AccountPage() {
                     install flow, so it is not a permanent fixture of the group.
                   */}
                   <InstallGuide />
+                  {/* Early, for whoever would rather not wait to be asked
+                      (ADR 0065). */}
+                  {(standing === 'needed' || standing === 'declined') && (
+                    <HubRow
+                      to={idStepPathFor('/account')}
+                      icon={<IdCard />}
+                      label="Verify your ID"
+                      summary={
+                        standing === 'declined'
+                          ? 'Your ID could not be verified. Submit it again'
+                          : 'Needed to publish a page, make agreements and post jobs'
+                      }
+                    />
+                  )}
                   <HubRow
                     to="/account/security"
                     icon={<LockKeyhole />}

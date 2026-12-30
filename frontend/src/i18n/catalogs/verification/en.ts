@@ -3,8 +3,8 @@
  *
  * Kept out of `../en.ts` because only `/welcome/id` uses these strings, and it
  * is a lazy route: the strings travel in its chunk. The banner, the sign-in
- * notices and the browse-only sentence stay in `../en.ts`, because screens
- * every account reaches show them. `./index.ts` registers this section, and
+ * notices and the "add your ID first" sentences stay in `../en.ts`, because
+ * screens every account reaches show them. `./index.ts` registers this section, and
  * the ID step imports it.
  *
  * The ID documents' own names are not here: they are proper names, kept as
@@ -15,11 +15,9 @@
  */
 export const enVerification = {
   'idStep.eyebrow': 'Verify your ID',
-  // In place of the eyebrow during registration: ID, then intent, then profile.
-  'idStep.step': 'Step 1 of 3',
   'idStep.heading': 'Show that you are from Biliran',
   'idStep.intro':
-    'Bilikha is for people from Biliran. Add a photo of an ID that shows a Biliran address or was issued in Biliran. An administrator checks it; until then you can browse offers and creatives.',
+    'Bilikha is for people from Biliran. Add a photo of an ID that shows a Biliran address or was issued in Biliran. An administrator checks it. You need it to publish your creative page, to send or accept a work agreement, and to post a job.',
   'idStep.resubmit.heading': 'Submit your ID again',
   'idStep.resubmit.intro': 'Your ID could not be verified. Take new photos and submit it again.',
   'idStep.accepted.heading': 'Which IDs are accepted?',
@@ -49,9 +47,6 @@ export const enVerification = {
   'idStep.uploadFailed': 'The photo did not upload. Check your connection and try again.',
   'idStep.storageUnavailable': 'ID uploads are unavailable right now. Try again in a few minutes.',
   'idStep.submit': 'Submit for review',
-  // Shown to someone who tapped a page that needs an ID (issue #131).
-  'idStep.why': 'Add your ID first to use Messages, History and Notifications.',
-  'idStep.browse': 'Browse for now',
   'idStep.signOut': 'Sign out',
 } as const;
 

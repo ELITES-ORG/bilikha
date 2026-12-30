@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/require-auth.js';
+import { requireVerifiedId } from '../../middleware/require-verified-id.js';
 import { agreementAcceptLimiter, ratingCreateLimiter } from '../../middleware/rate-limit.js';
 import { leaveRatingSchema } from '../ratings/ratings.schema.js';
 import { rateAgreement, ratingForAgreement } from '../ratings/ratings.service.js';
@@ -47,7 +48,7 @@ agreementsRouter.post('/:id/revision', async (req, res) => {
 
 // Limited: this endpoint takes a password, and without a limiter it is an
 // oracle that bypasses loginLimiter entirely.
-agreementsRouter.post('/:id/accept', agreementAcceptLimiter, async (req, res) => {
+agreementsRouter.post('/:id/accept', requireVerifiedId, agreementAcceptLimiter, async (req, res) => {
   const id = agreementIdSchema.parse(req.params.id);
   const input = acceptAgreementSchema.parse(req.body);
   const data = await acceptAgreement({

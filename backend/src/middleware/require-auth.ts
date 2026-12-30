@@ -17,7 +17,7 @@ import { AppError } from '../lib/http-error.js';
  */
 const ALLOWED_WHILE_LOCKED = ['/api/v1/auth/me', '/api/v1/me/password'];
 
-// Query strings and trailing slashes must not be a way around either list.
+// Query strings and trailing slashes must not be a way around the list.
 function pathOf(originalUrl: string): string {
   return originalUrl.split('?')[0]!.replace(/\/+$/, '');
 }
@@ -25,33 +25,6 @@ function pathOf(originalUrl: string): string {
 function isAllowedWhileLocked(originalUrl: string): boolean {
   return ALLOWED_WHILE_LOCKED.includes(pathOf(originalUrl));
 }
-
-/**
- * What an account waiting on its ID may change: its password, and its ID
- * (ADR 0057). Everything else that writes answers VERIFICATION_PENDING; reading
- * is open, which is what "browse only" means. An allowlist for the same reason
- * as the one above, with the same cost when an endpoint is forgotten.
- */
-const ALLOWED_WHILE_UNVERIFIED = [
-  '/api/v1/me/password',
-  '/api/v1/verification/upload-url',
-  '/api/v1/verification/submission',
-  // Private to the account and seen by nobody else, so not what browse-only
-  // guards against: which side of the app it is looking at, and which of its
-  // own notifications it has read.
-  '/api/v1/me/view-mode',
-  '/api/v1/notifications/read-all',
-];
-
-/** A notification marked read, by id: the same as read-all, one at a time. */
-const NOTIFICATION_READ = /^\/api\/v1\/notifications\/[^/]+\/read$/;
-
-function isAllowedWhileUnverified(originalUrl: string): boolean {
-  const path = pathOf(originalUrl);
-  return ALLOWED_WHILE_UNVERIFIED.includes(path) || NOTIFICATION_READ.test(path);
-}
-
-const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * Ends the session, then answers. Waiting matters here: the reason is told
@@ -96,7 +69,9 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
    * A decline rewrites the account's sessions in place (plan 0053 Step 3.2):
    * the user is removed and this notice added. Answered before the userId
    * check, which would otherwise answer first with a bare 401 — the browser
-   * learns why it was signed out, once, and the session goes.
+   * learns why it was signed out, once, and the session goes. Only a *not from
+   * Biliran* decline does this now (ADR 0065); a `retry` notice can still be in
+   * a session rewritten before that.
    */
   const notice = req.session.declineNotice;
   if (notice) {
@@ -186,27 +161,6 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
             403,
             'PASSWORD_CHANGE_REQUIRED',
             'Set a new password before continuing.',
-          ),
-        );
-        return;
-      }
-
-      /**
-       * Browse only while the ID waits for review, or after *try again* until it
-       * is resubmitted (ADR 0057). No row at all — every account that existed
-       * before this — is never gated. The request is looked at only when there
-       * is a row to gate on.
-       */
-      if (
-        (user.idStatus === 'pending' || user.idStatus === 'declined_retry')
-        && !READ_METHODS.has(req.method)
-        && !isAllowedWhileUnverified(req.originalUrl)
-      ) {
-        next(
-          new AppError(
-            403,
-            'VERIFICATION_PENDING',
-            'This unlocks once your ID is verified. Until then, you can look around offers and creatives.',
           ),
         );
         return;

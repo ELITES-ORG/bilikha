@@ -1,6 +1,6 @@
 import '@/i18n/catalogs/verification';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Camera, CircleCheck, ImageUp, ShieldCheck } from 'lucide-react';
 import type { IdType } from '@contracts/verification';
 import { tapOrigin } from '@/components/page-transition/transition-to';
@@ -9,7 +9,7 @@ import { useCurrentUser, useLogout } from '@/features/auth/api';
 import { uploadImage } from '@/features/media/api';
 import { requestIdUploadUrl, useSubmitId } from '@/features/verification/api';
 import { ID_TYPE_OPTIONS, idTypeOption, type IdTypeGroup } from '@/features/verification/id-types';
-import { inRegistrationFlow, needsIdStep, sentFromLockedPage } from '@/features/verification/status';
+import { idStanding } from '@/features/verification/status';
 import { useI18n, type ResolvedMessage } from '@/i18n/i18n-context';
 import { ApiError } from '@/lib/api-client';
 import { ID_EDGE, ID_QUALITY, resizeImage } from '@/lib/image';
@@ -26,8 +26,10 @@ type SideState =
 const EMPTY: SideState = { state: 'empty' };
 
 /**
- * The ID step (ADR 0057, plan 0053 Step 2.5): a new account sends a photo of a
- * Biliran ID, and the same page takes it again after *try again*.
+ * The ID page (ADR 0057): a person sends a photo of a Biliran ID, before their
+ * page goes public, their first work agreement or their first job post, or
+ * whenever they like (ADR 0065). The same
+ * page takes it again after *try again*, and goes back to `next` once sent.
  *
  * The consent sentence comes first, and the photo controls stay disabled until
  * it is agreed to: no ID image is taken before the person has read who sees it
@@ -40,7 +42,6 @@ export function IdStepPage() {
   const next = safeReturnPath(searchParams.get('next'), '/directory');
   const submit = useSubmitId();
   const logout = useLogout();
-  const from = (useLocation().state as { from?: unknown } | null)?.from;
 
   const [consent, setConsent] = useState(false);
   const [idType, setIdType] = useState<IdType | ''>('');
@@ -54,13 +55,14 @@ export function IdStepPage() {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
-  // Nothing owed — no verification, already sent, or verified: move on. This is
-  // also how a successful submission leaves, once the session is updated.
-  if (user && !needsIdStep(user)) return <Navigate to={next} replace />;
+  // Already sent, or verified: move on. This is also how a successful
+  // submission leaves, once the session is updated.
+  const standing = idStanding(user);
+  if (standing === 'review' || standing === 'verified') return <Navigate to={next} replace />;
 
   const option = idTypeOption(idType || null);
   const needsBack = option?.hasBack ?? false;
-  const declined = user?.idVerification?.status === 'declined_retry';
+  const declined = standing === 'declined';
   const ready =
     consent
     && Boolean(option)
@@ -140,11 +142,9 @@ export function IdStepPage() {
           <Link to="/" className="u-display mr-auto text-xl font-semibold text-ink">
             Bilikha
           </Link>
-          {/* The site header hides Sign out on phones, and this page is where an
-              account without an ID is sent: without these, a shared phone keeps
-              the last person signed in (issue #131). */}
-          <ButtonLink to="/directory" variant="ghost" size="sm">
-            <Text message={message('idStep.browse')} />
+          {/* This page has no site header, so the ways out are here (issue #131). */}
+          <ButtonLink to={next} variant="ghost" size="sm">
+            <Text message={message('verification.required.later')} />
           </ButtonLink>
           <Button
             type="button"
@@ -161,9 +161,7 @@ export function IdStepPage() {
       <main>
         <Container width="narrow" className="py-(--section-gap)">
           <Eyebrow>
-            {/* Registration's first step; on its own (a resubmission, or a return
-                later) it is not a step of anything. */}
-            <Text message={message(!declined && inRegistrationFlow(next) ? 'idStep.step' : 'idStep.eyebrow')} />
+            <Text message={message('idStep.eyebrow')} />
           </Eyebrow>
           <h1 className="u-display mt-3 text-3xl text-ink md:text-4xl">
             <Text message={message(declined ? 'idStep.resubmit.heading' : 'idStep.heading')} />
@@ -171,15 +169,6 @@ export function IdStepPage() {
           <p className="mt-3 max-w-xl text-md text-ink-muted">
             <Text message={message(declined ? 'idStep.resubmit.intro' : 'idStep.intro')} />
           </p>
-
-          {sentFromLockedPage(from) && (
-            <p
-              role="note"
-              className="mt-6 rounded-sm border border-hairline bg-slate-50 px-4 py-3 text-sm text-ink-muted"
-            >
-              <Text message={message('idStep.why')} />
-            </p>
-          )}
 
           {declined && user?.idVerification?.reason && (
             <p

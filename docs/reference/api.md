@@ -41,7 +41,7 @@ a stable contract — see [ADR 0012](../decisions/0012-versioned-api-prefix.md).
 | `FORBIDDEN` | 403 | Authenticated but not permitted |
 | `NOT_FOUND` | 404 | No such resource, or no such route |
 | `CONFLICT` | 409 | Violates a uniqueness or state constraint |
-| `VERIFICATION_PENDING` | 403 | The account may only browse until its ID is verified — see [ID verification](#id-verification) |
+| `ID_REQUIRED` | 403 | This needs a verified ID — see [What needs a verified ID](#what-needs-a-verified-id) |
 | `ID_DECLINED` | 401 / 403 | The account's ID was declined. `details` is `{ kind, reason, appealUntil? }` — see [ID verification](#id-verification) |
 | `ID_STORAGE_UNAVAILABLE` | 503 | The private ID bucket is missing, public, or has no limits, so ID uploads are refused |
 | `ID_NUMBER_MATCH` | 409 | The ID number an administrator typed is already on another account. `details.matches` lists `{ username, status, decidedAt }` |
@@ -183,11 +183,10 @@ httpOnly cookie named `bilikha.sid`. Email and phone are collected but
 
 ### `POST /api/v1/auth/register`
 
-Creates a base account — a `users` row with no creative profile — and its first
-`id_verifications` row, `pending` and unsubmitted, in one transaction
-([ADR 0057](../decisions/0057-new-accounts-are-verified-with-a-biliran-id.md)):
-the new account is browse-only until its ID is verified, and its next step is
-`POST /verification/upload-url`. Signs the new user in. Rate limited to 5
+Creates a base account — a `users` row with no creative profile. No ID is asked
+for: it is needed to publish a creative page, for a work agreement and for a job post
+([ADR 0065](../decisions/0065-an-id-is-needed-to-go-public-not-to-join.md)).
+Signs the new user in. Rate limited to 5
 successful registrations per IP per hour; refused ones do not count. Municipality and
 barangay are required (Biliran only —
 [ADR 0020](../decisions/0020-location-required-biliran-only.md)). Creative
@@ -301,8 +300,7 @@ for review, which only its owner sees. `avatarRejectionReason` is set when the
 last new photo was not approved
 ([ADR 0058](../decisions/0058-content-waits-for-approval-beside-what-is-public.md)).
 `idVerification` is `{ status, submitted, reason, decidedAt }`, or `null` for
-an account that needs no ID — every account that existed before ID
-verification. `reason` is set only when declined. `decidedAt` is when the latest
+an account that has sent no ID. `reason` is set only when declined. `decidedAt` is when the latest
 decision was made, or `null` while waiting; the app says "your ID is verified"
 for 7 days after it. Never an object key or a URL.
 
@@ -313,28 +311,35 @@ ID_DECLINED` when the account's ID was declined — the session ends with it.
 
 ## ID verification
 
-New accounts verify with a photo of a Biliran ID
-([ADR 0057](../decisions/0057-new-accounts-are-verified-with-a-biliran-id.md),
-[plan 0053](../plans/0053-id-verification-for-new-accounts.md)). An account's
-state is its **latest** `id_verifications` row; **no row means not required**.
-Registration writes the first row (plan 0053 Phase 5); every account from before
-that has none, and is never asked for an ID.
+People verify with a photo of a Biliran ID: before their creative page goes
+public, before their first work agreement or job post, or whenever they like
+([ADR 0065](../decisions/0065-an-id-is-needed-to-go-public-not-to-join.md),
+[ADR 0057](../decisions/0057-new-accounts-are-verified-with-a-biliran-id.md)). An
+account's state is its **latest** `id_verifications` row; **no row means no ID
+sent yet**.
 
-### Browse only — every authenticated route
+### What needs a verified ID
 
-While the latest row is `pending` or `declined_retry`, every authenticated route
-that is not `GET`, `HEAD` or `OPTIONS` answers:
+These answer `403 ID_REQUIRED` unless the latest row is `verified`, whatever the
+rest of the request says:
+
+| Route | Who |
+|---|---|
+| `POST /api/v1/conversations/:id/agreements` | The creative, sending a work agreement |
+| `POST /api/v1/agreements/:id/accept` | The client, accepting one |
+| `POST /api/v1/postings` | Anyone posting a job |
+| `PATCH /api/v1/postings/:id` | Anyone editing one |
 
 ```json
-{ "error": { "code": "VERIFICATION_PENDING", "message": "This unlocks once your ID is verified. Until then, you can look around offers and creatives." } }
+{ "error": { "code": "ID_REQUIRED", "message": "This needs a verified ID. Add a photo of your ID first." } }
 ```
 
-These are exempt, matched exactly (query strings and trailing slashes do not
-change the match): `POST /api/v1/me/password`,
-`POST /api/v1/verification/upload-url` and `POST /api/v1/verification/submission`,
-which are how an account leaves browse-only; and `PATCH /api/v1/me/view-mode`,
-`POST /api/v1/notifications/read-all` and `POST /api/v1/notifications/:id/read`,
-which are private to the account and change nothing anyone else sees.
+Checked after sign-in and before any rate limit, so it uses up no attempts. Every
+other route is open to an account without an ID.
+
+A creative's page needs one too: an administrator cannot approve it before the ID
+is verified — see
+[`POST /admin/profiles/:id/moderate`](#post-apiv1adminprofilesidmoderate).
 
 While the latest row is `declined_final` or `appealed`, every authenticated
 route ends the session and answers `401 ID_DECLINED` with `details: { kind,
@@ -356,7 +361,7 @@ Signed in. `uploadLimiter` (30 per hour, shared with media).
 
 | Status | When |
 |---|---|
-| `409` | No ID is required, or it is already submitted, verified or finally declined. Allowed only while the latest row is `pending` and unsubmitted, or `declined_retry` |
+| `409` | An ID is already submitted, verified or finally declined. Allowed only with no row, or while the latest one is `pending` and unsubmitted, or `declined_retry` |
 | `503` | `ID_STORAGE_UNAVAILABLE` |
 
 ### `POST /api/v1/verification/submission`
@@ -370,9 +375,10 @@ Signed in. `uploadLimiter` (30 per hour, shared with media).
 }
 ```
 
-Fills the open `pending` row, or after `declined_retry` starts a new one
-(the declined row keeps its decision), stamping `id_consent_at` and
-`submitted_at`. `200` — `{ data: { status: 'pending', submitted: true, reason: null } }`.
+Starts a new row, stamping `id_consent_at` and
+`submitted_at`; after `declined_retry` the declined row keeps its decision. A
+`pending` row without photos, left by a registration before ADR 0065, is filled
+instead. `200` — `{ data: { status: 'pending', submitted: true, reason: null } }`.
 
 | Status | When |
 |---|---|
@@ -448,9 +454,11 @@ is not ready.
   never the number or the hash. Verifying despite a match needs a `reason`,
   recorded as "Verified despite N matching account(s): …".
 - One transaction: the row's status, `reviewed_by`, `decided_at`, reason and hash,
-  an audit row, and for a decline **every session of the account rewritten** to
+  an audit row, and for `final` **every session of the account rewritten** to
   carry `declineNotice` (the next request answers `401 ID_DECLINED` with the
-  reason). After *verify*, an `id_verified` notification.
+  reason). `retry` leaves the person signed in. Either decline takes a
+  published profile back to `pending_review`, with its own `returned_to_pending`
+  audit row. After *verify*, an `id_verified` notification.
 
 **Changing a decision** (plan 0053 Step 4.1). The same route also takes a row
 already decided — `verified`, `declined_retry` or `declined_final` — while
@@ -465,8 +473,8 @@ already decided — `verified`, `declined_retry` or `declined_final` — while
   as above.
 - One transaction, as above, with an `id_decision_reversed` audit row reading
   "Changed from <old> to <new>: <reason>". `decided_at` becomes now, so the 7
-  days start again. A change to a decline rewrites the sessions; a change to
-  `final` carries `appealUntil` in the notice. A change to `verify` sends
+  days start again. A change to `final` rewrites the sessions, with
+  `appealUntil` in the notice. A change to `verify` sends
   `id_verified`.
 
 `200` — `{ data: AdminIdVerificationDetail }` (no URLs).
@@ -657,7 +665,8 @@ Query: `status` (`draft`, `pending_review`, `published`, `suspended`, or
       "lastName": "dela Cruz",
       "username": "juancruz",
       "municipality": "Naval",
-      "subdomainCount": 2
+      "subdomainCount": 2,
+      "idStatus": "waiting"      // none | waiting | declined | verified
     }
   ],
   "meta": { "page": 1, "limit": 20, "total": 3, "status": "pending_review" }
@@ -675,7 +684,8 @@ published profiles and is independent of the `published` total.
 
 ### `GET /api/v1/admin/profiles/:id`
 
-Full registration for review: name, contact details, crafts, and moderation
+Full registration for review: name, contact details, crafts, `idStatus`,
+`idVerificationId` (the last ID sent, or `null`), and moderation
 history (newest first). Contact fields are admin-only.
 
 ### `POST /api/v1/admin/profiles/:id/moderate`
@@ -687,6 +697,8 @@ history (newest first). Contact fields are admin-only.
 { "action": "acknowledged_edit" }
 ```
 
+`approved` answers `409` unless the owner's latest ID is `verified`
+([ADR 0065](../decisions/0065-an-id-is-needed-to-go-public-not-to-join.md)).
 Rejection requires a non-empty `reason`. Each decision writes a
 `moderation_actions` row in the same transaction. Rejection sets profile status
 to `suspended` and stores the reason for the registrant banner. Acknowledging an
@@ -1503,6 +1515,8 @@ conversations that carry the posting on a message).
 }
 ```
 
+Needs a verified ID, else `403 ID_REQUIRED`.
+
 `201`. `expiresInDays` 1–60, default 30. Budget max must be ≥ min (`400` with
 `field: "budgetMaxCentavos"`). Sixth open posting → `400` naming the limit.
 Any active sub-domain is valid (clients have no registered set). An archived
@@ -1510,6 +1524,8 @@ sub-domain, or one under an archived domain, → `400` with
 `field: "subdomainSlug"` ([ADR 0049](../decisions/0049-the-database-is-the-taxonomy-source-of-truth.md)).
 
 ### `PATCH /api/v1/postings/:id`
+
+Needs a verified ID, else `403 ID_REQUIRED`: an edit is as public as a new post.
 
 Title, description, sub-domain, municipality, budget while you own it. Another
 account's id → `404` (never `403`). A posting may keep the archived sub-domain it

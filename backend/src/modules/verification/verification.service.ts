@@ -20,9 +20,8 @@ import type { SubmissionInput } from './verification.schema.js';
 /**
  * The account side of ID verification (ADR 0057, plan 0053 Phase 2).
  *
- * An account's state is its latest row. No row means no verification is
- * required — every account that existed before this shipped — and nothing here
- * may treat that as pending.
+ * An account's state is its latest row. No row means it has not sent an ID,
+ * which it may do whenever it likes (ADR 0065).
  */
 
 /** The bucket enforces 10 MB on upload; this re-checks what actually landed. */
@@ -54,18 +53,17 @@ export function ownView(row: IdVerification | null): OwnIdVerification | null {
 }
 
 /**
- * Whether the account may send photos now: an open row still waiting for them,
- * or a *try again* decline, which a new submission replaces.
+ * Whether a row still takes photos: an open one waiting for them, which
+ * registration wrote until ADR 0065, or a *try again* decline, which a new
+ * submission replaces.
  */
 function acceptsSubmission(row: IdVerification): boolean {
   return (row.status === 'pending' && row.submittedAt === null) || row.status === 'declined_retry';
 }
 
-function refuseUnlessOpen(row: IdVerification | null): asserts row is IdVerification {
-  if (!row) {
-    throw AppError.conflict('This account does not need to verify an ID.');
-  }
-  if (!acceptsSubmission(row)) {
+/** No row at all is open too: the account has not sent an ID yet. */
+function refuseUnlessOpen(row: IdVerification | null): void {
+  if (row && !acceptsSubmission(row)) {
     throw AppError.conflict(
       row.status === 'pending'
         ? 'Your ID is already submitted and waiting for review.'
@@ -197,7 +195,7 @@ export async function submitId(userId: string, input: SubmissionInput): Promise<
   };
 
   let row: IdVerification | undefined;
-  if (latest.status === 'pending') {
+  if (latest?.status === 'pending') {
     // Guarded on the row still being open, so two submissions racing for it
     // cannot both land: the second updates nothing.
     [row] = await db
@@ -212,7 +210,8 @@ export async function submitId(userId: string, input: SubmissionInput): Promise<
       )
       .returning();
   } else {
-    // After *try again*, a new row: the declined one keeps its own decision.
+    // The first ID, or one after *try again*: a new row, so a declined one
+    // keeps its own decision.
     try {
       [row] = await db
         .insert(idVerifications)

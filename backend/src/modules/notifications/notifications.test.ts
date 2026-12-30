@@ -11,7 +11,7 @@ import {
   notifyOnce,
   unreadCount,
 } from './notifications.service.js';
-import { makeAdmin, makeCreative, makeUser, reinstate, suspend } from '../../test/factories.js';
+import { makeAdmin, makeCreative, makeIdVerification, makeUser, reinstate, suspend } from '../../test/factories.js';
 
 /**
  * These were verified once by a script that was written, run, and deleted.
@@ -22,6 +22,7 @@ describe('notifications', () => {
     const admin = await makeAdmin();
     const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
 
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
     await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
 
     expect(await unreadCount(user.id)).toBe(1);
@@ -137,6 +138,7 @@ describe('notifications', () => {
   it('tombstones a target that no longer resolves', async () => {
     const admin = await makeAdmin();
     const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
     await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
 
     await db
@@ -154,6 +156,7 @@ describe('notifications', () => {
     const admin = await makeAdmin();
     const stranger = await makeUser();
     const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
     await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
 
     const { data } = await listNotifications(user.id, { page: 1, limit: 10 });
@@ -253,6 +256,7 @@ describe('notifications', () => {
   it('removes notifications when the recipient is deleted', async () => {
     const admin = await makeAdmin();
     const { user, profile } = await makeCreative({ profile: { status: 'pending_review' } });
+    await makeIdVerification(user.id, { status: 'verified', submittedAt: new Date(), decidedAt: new Date() });
     await moderate({ profileId: profile.id, adminId: admin.id, action: 'approved' });
 
     await db.delete(users).where(eq(users.id, user.id));

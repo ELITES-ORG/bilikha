@@ -376,8 +376,8 @@ export default function App() {
                 }
               />
               {/*
-                Where RequireAuth sends an account that still owes its ID, and
-                the page that takes it again after *try again* (ADR 0057).
+                Where a person sends their ID: before their page goes public, a
+                work agreement or a job post, or whenever they like (ADR 0065).
               */}
               <Route
                 path="/welcome/id"

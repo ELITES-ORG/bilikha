@@ -46,7 +46,7 @@ frontend/src/i18n/catalogs/
   my-postings/    A client's own postings
   offers/         A creative's offer editor
   organizations/  The organisation pages
-  verification/   The ID step after registration
+  verification/   The page that takes a photo of an ID
 ```
 
 The top-level files hold the screens every visitor loads. A page that loads

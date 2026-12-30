@@ -8,7 +8,6 @@ import { profileKeys } from '@/features/profiles/api';
 import { profileBandClass, profileBandFrameClass } from '@/features/profiles/profile-band';
 import { resizeCover } from '@/lib/image';
 import { toApiError } from '@/lib/api-client';
-import { useVerificationGate } from '@/features/verification/useVerificationGate';
 
 interface CoverUploaderProps {
   /** The approved cover: what everyone else sees. Undefined from an API before covers. */
@@ -42,9 +41,6 @@ export function CoverUploader({ cover = null, pendingCover = null, rejectionReas
   // Shown straight after an upload, before the profile reloads.
   const [justUploaded, setJustUploaded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Uploads other than the ID itself wait for a verified ID (ADR 0057). The
-  // photo uploader just above says why, so the note is not repeated here.
-  const { browseOnly } = useVerificationGate();
 
   const pending = justUploaded ?? pendingCover?.smallUrl ?? null;
   const shown = pending ?? cover?.smallUrl ?? null;
@@ -156,13 +152,13 @@ export function CoverUploader({ cover = null, pendingCover = null, rejectionReas
             type="button"
             size="sm"
             variant="secondary"
-            disabled={busy || browseOnly}
+            disabled={busy}
             onClick={() => inputRef.current?.click()}
           >
             {busy ? 'Working…' : shown ? 'Replace cover' : 'Add cover'}
           </Button>
           {shown && (
-            <Button type="button" size="sm" variant="ghost" disabled={busy || browseOnly} onClick={onRemove}>
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onRemove}>
               {pending ? 'Withdraw new cover' : 'Remove'}
             </Button>
           )}

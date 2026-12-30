@@ -13,8 +13,6 @@ import { Button, Container, Eyebrow } from '@/components/ui';
 import { readFormProblem } from '@/lib/form-errors';
 import { useFormErrors } from '@/lib/use-form-errors';
 import { safeReturnPath, withNextParam } from '@/lib/return-path';
-import { BrowseOnlyNote } from '@/features/verification/BrowseOnlyNote';
-import { useVerificationGate } from '@/features/verification/useVerificationGate';
 
 const EMPTY_FORM: ProfileCraftFormState = {
   displayName: '',
@@ -34,8 +32,6 @@ export function ProfileSetupPage() {
   const { data: user } = useCurrentUser();
   const existing = useOwnProfile();
   const createProfile = useCreateOwnProfile();
-  // A creative profile waits for a verified ID (ADR 0057).
-  const { browseOnly } = useVerificationGate();
 
   const [form, setForm] = useState<ProfileCraftFormState>(EMPTY_FORM);
   const { formRef, fieldErrors, formError, showProblem, showErrors, clearError } = useFormErrors();
@@ -115,7 +111,7 @@ export function ProfileSetupPage() {
 
       <main>
         <Container width="narrow" className="py-(--section-gap)">
-          <Eyebrow>{fromAccount ? 'Add a creative profile' : 'Step 3 of 3'}</Eyebrow>
+          <Eyebrow>{fromAccount ? 'Add a creative profile' : 'Step 2 of 2'}</Eyebrow>
           <h1 className="u-display mt-3 text-3xl text-ink md:text-4xl">
             {fromAccount ? 'Offer your creative work' : 'Set up your creative profile'}
           </h1>
@@ -124,8 +120,6 @@ export function ProfileSetupPage() {
               ? 'Your profile is reviewed before it appears in the directory.'
               : 'Tell people what you make. Your profile is reviewed before it appears in the directory.'}
           </p>
-          {/* Before the form, not under it: nobody should fill in what cannot be sent. */}
-          {browseOnly && <BrowseOnlyNote className="mt-6" />}
 
           <form
             ref={formRef}
@@ -164,7 +158,7 @@ export function ProfileSetupPage() {
               type="submit"
               size="lg"
               loading={createProfile.isPending}
-              disabled={createProfile.isPending || browseOnly}
+              disabled={createProfile.isPending}
             >
               Submit for review
             </Button>

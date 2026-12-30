@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { barangays, creativeProfiles, idVerifications, municipalities, users } from '../../db/schema/index.js';
+import { barangays, creativeProfiles, municipalities, users } from '../../db/schema/index.js';
 import { AppError } from '../../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { isReservedUsername, normalizeUsername } from '../../lib/username.js';
@@ -29,8 +29,11 @@ export type { PublicUser } from '../../contracts/auth.js';
  *  in messages, that only the two people can open them, and that all but PDFs
  *  are deleted after 30 days (ADR 0060, plan 0060 Step 6.4). It moved to
  *  2026-12-30 when the notice began giving an address to write to, and listing
- *  the cover photo among what is public (issue #134). */
-export const CONSENT_VERSION = '2026-12-30';
+ *  the cover photo among what is public (issue #134). It moved to 2026-12-31
+ *  when an ID stopped being asked for at registration: the notice and the terms
+ *  say it is needed for a work agreement or a job post, and that a verified
+ *  creative's page says so (ADR 0065, issue #152). */
+export const CONSENT_VERSION = '2026-12-31';
 
 export async function registerUser(input: RegisterInput): Promise<PublicUser> {
   const usernameNormalized = normalizeUsername(input.username);
@@ -70,44 +73,36 @@ export async function registerUser(input: RegisterInput): Promise<PublicUser> {
   const passwordHash = await hashPassword(input.password);
   const now = new Date();
 
-  // The account and its first ID verification row, together: a new account is
-  // browse-only from its first request until its ID is verified (ADR 0057).
-  // Accounts from before this have no row, which means none is required.
-  let user: typeof users.$inferSelect;
+  // No ID is asked for here: it is needed for a work agreement or a job post,
+  // and sent then, or earlier if the person likes (ADR 0065).
+  let user: typeof users.$inferSelect | undefined;
   try {
-    user = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(users)
-        .values({
-          username: input.username.trim(),
-          usernameNormalized,
-          email: input.email.trim(),
-          emailNormalized,
-          phone,
-          passwordHash,
-          firstName: input.firstName,
-          middleName: input.middleName ?? null,
-          lastName: input.lastName,
-          suffix: input.suffix ?? null,
-          birthDate: input.birthDate.toISOString().slice(0, 10),
-          municipalityId: municipality.id,
-          barangayId: barangay.id,
-          privacyConsentAt: now,
-          termsAcceptedAt: now,
-          consentVersion: CONSENT_VERSION,
-        })
-        .returning();
-      if (!created) throw new Error('User insert returned no row');
-
-      await tx.insert(idVerifications).values({ userId: created.id, status: 'pending' });
-      return created;
-    });
+    [user] = await db
+      .insert(users)
+      .values({
+        username: input.username.trim(),
+        usernameNormalized,
+        email: input.email.trim(),
+        emailNormalized,
+        phone,
+        passwordHash,
+        firstName: input.firstName,
+        middleName: input.middleName ?? null,
+        lastName: input.lastName,
+        suffix: input.suffix ?? null,
+        birthDate: input.birthDate.toISOString().slice(0, 10),
+        municipalityId: municipality.id,
+        barangayId: barangay.id,
+        privacyConsentAt: now,
+        termsAcceptedAt: now,
+        consentVersion: CONSENT_VERSION,
+      })
+      .returning();
   } catch (error) {
     throw translateUniqueViolation(error);
   }
+  if (!user) throw new Error('User insert returned no row');
 
-  // After the commit: toPublicUser reads through `db`, which inside the
-  // transaction would not see the new row.
   return toPublicUser(user, null);
 }
 
@@ -148,7 +143,7 @@ export async function authenticate(username: string, password: string): Promise<
 
   // Checked only after the right password, so the reason is never told to
   // someone guessing (ADR 0057). Before lastLoginAt: a refused sign-in is not
-  // a sign-in. *Try again* is let in — resubmitting the ID is all it can do.
+  // a sign-in. *Try again* is let in: it can send its ID again.
   const verification = await latestIdVerification(user.id);
   if (verification?.status === 'declined_final' || verification?.status === 'appealed') {
     // Until when the decline can still be appealed, so the sign-in screen can

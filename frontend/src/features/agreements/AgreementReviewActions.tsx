@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Input, useToast } from '@/components/ui';
+import { IdRequiredNote } from '@/features/verification/IdRequiredNote';
+import { useIdStanding } from '@/features/verification/useIdStanding';
 import { toApiError } from '@/lib/api-client';
 import { formatPesos } from '@/lib/money';
 import { useAcceptAgreement, useRequestRevision } from './api';
@@ -126,6 +128,8 @@ function AcceptDialog({
 export function AgreementReviewActions({ agreement }: { agreement: Agreement }) {
   const toast = useToast();
   const revise = useRequestRevision(agreement.id);
+  // Accepting needs a verified ID; asking for changes does not (ADR 0065).
+  const { blocked } = useIdStanding();
   const [panel, setPanel] = useState<Panel>('closed');
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -155,10 +159,13 @@ export function AgreementReviewActions({ agreement }: { agreement: Agreement }) 
 
   return (
     <div className="space-y-3">
+      {blocked && <IdRequiredNote action="accept" />}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={() => setPanel('accept')}>
-          Accept
-        </Button>
+        {!blocked && (
+          <Button type="button" size="sm" onClick={() => setPanel('accept')}>
+            Accept
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -201,7 +208,7 @@ export function AgreementReviewActions({ agreement }: { agreement: Agreement }) 
         </form>
       )}
 
-      {panel === 'accept' && (
+      {panel === 'accept' && !blocked && (
         <AcceptDialog agreement={agreement} onClose={() => setPanel('closed')} />
       )}
     </div>

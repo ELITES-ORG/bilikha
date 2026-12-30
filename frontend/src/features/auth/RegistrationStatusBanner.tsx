@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Clock3, CircleAlert, FilePenLine } from 'lucide-react';
+import { Clock3, CircleAlert, FilePenLine, IdCard } from 'lucide-react';
 import { useCurrentUser } from './api';
 import { accountNotice } from '@/features/verification/notices';
-import { readVerifiedSeen } from '@/features/verification/status';
+import { idStepPathFor, readVerifiedSeen } from '@/features/verification/status';
 import { Badge, Container } from '@/components/ui';
 
 /** Where a creative acts on a rejection, so where its reason is always shown. */
@@ -18,6 +18,22 @@ export function RegistrationStatusBanner() {
   const { data: user } = useCurrentUser();
   const { pathname } = useLocation();
   const notice = accountNotice(user, readVerifiedSeen());
+
+  if (notice === 'profile_needs_id') {
+    return (
+      <Banner
+        tone="warning"
+        icon={<IdCard className="size-4" aria-hidden="true" />}
+        label="Not public yet"
+        message="Your creative page is ready. Add a photo of your ID to publish it."
+        action={
+          <Link to={idStepPathFor(pathname)} className="u-tap link-underline font-medium">
+            Add your ID
+          </Link>
+        }
+      />
+    );
+  }
 
   if (notice === 'profile_review') {
     return (

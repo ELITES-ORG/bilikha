@@ -3,20 +3,19 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asc, count, eq } from 'drizzle-orm';
 import { createApp } from '../../app.js';
-import { db, sql } from '../../db/index.js';
-import { barangays, idVerifications, municipalities, users } from '../../db/schema/index.js';
+import { db } from '../../db/index.js';
+import { barangays, creativeSubdomains, idVerifications, municipalities, users } from '../../db/schema/index.js';
 import { normalizePhone } from '../../lib/contact.js';
 import { createSignedUpload, idStorageReady } from '../../lib/storage.js';
 import { makeUser } from '../../test/factories.js';
 import { CONSENT_VERSION } from './auth.service.js';
 
 /**
- * Registration with ID verification switched on (ADR 0057, plan 0053 Step
- * 5.1), through the real app. A new account gets its first ID verification row
- * in the same transaction, so it is browse-only from its first request.
+ * Registration through the real app. No ID is asked for (ADR 0065): a new
+ * account can use Bilikha at once, and sends an ID when it needs one.
  *
  * The register limiter allows 5 successful registrations per hour from one
- * address, shared by every test in this file: only two here succeed.
+ * address, shared by every test in this file: only one here succeeds.
  */
 vi.mock('../../lib/storage.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/storage.js')>();
@@ -91,39 +90,35 @@ describe('POST /api/v1/auth/register', () => {
   const rowsFor = (userId: string) =>
     db.select().from(idVerifications).where(eq(idVerifications.userId, userId));
 
-  it('creates the account with one waiting, unsubmitted ID row, browse-only from the first request', async () => {
+  it('creates an account with no ID row, open from the first request', async () => {
     const result = await post('/auth/register', body());
 
     expect(result.status).toBe(201);
-    expect(result.data.idVerification).toEqual({
-      status: 'pending',
-      submitted: false,
-      reason: null,
-      decidedAt: null,
-    });
-    const rows = await rowsFor(result.data.id);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      status: 'pending',
-      submittedAt: null,
-      idConsentAt: null,
-      frontKey: null,
-      backKey: null,
-    });
+    expect(result.data.idVerification).toBeNull();
+    expect(await rowsFor(result.data.id)).toHaveLength(0);
     const [account] = await db.select().from(users).where(eq(users.id, result.data.id));
     expect(account!.consentVersion).toBe(CONSENT_VERSION);
 
-    // The same session: anything that changes something waits for the ID;
-    // sending the ID does not.
-    const write = await post('/me/profile', {}, result.cookie);
-    expect(write.status).toBe(403);
-    expect(write.error.code).toBe('VERIFICATION_PENDING');
+    // The same session: a creative profile straight away.
+    const [craft] = await db
+      .select({ slug: creativeSubdomains.slug })
+      .from(creativeSubdomains)
+      .orderBy(asc(creativeSubdomains.slug))
+      .limit(1);
+    const profile = await post(
+      '/me/profile',
+      { subdomainSlugs: [craft!.slug], primarySubdomainSlug: craft!.slug, contactPreference: 'email' },
+      result.cookie,
+    );
+    expect({ status: profile.status, error: profile.error }).toEqual({ status: 201, error: undefined });
+
+    // And an ID whenever they like.
     const upload = await post('/verification/upload-url', { side: 'front', contentType: 'image/webp' }, result.cookie);
     expect(upload.status).toBe(200);
     expect(upload.data.objectKey).toMatch(new RegExp(`^ids/${result.data.id}/`));
   });
 
-  it('refuses a taken username or phone, and leaves no account and no ID row behind', async () => {
+  it('refuses a taken username or phone, and leaves no account behind', async () => {
     const takenPhone = '09179999999';
     const existing = await makeUser({ phone: normalizePhone(takenPhone) });
     const [{ before }] = (await db.select({ before: count() }).from(users)) as [{ before: number }];
@@ -137,34 +132,5 @@ describe('POST /api/v1/auth/register', () => {
     expect(samePhone.error.details).toMatchObject({ field: 'phone' });
     const [{ after }] = (await db.select({ after: count() }).from(users)) as [{ after: number }];
     expect(after).toBe(before);
-    expect(await db.select().from(idVerifications)).toHaveLength(0);
-  });
-
-  it('writes the account and its ID row together, or neither', async () => {
-    // A failure on the second insert must undo the first: otherwise an account
-    // would exist with no row, which means "no ID required".
-    await sql`
-      create or replace function test_refuse_id_row() returns trigger as $$
-      begin raise exception 'refused for the test'; end;
-      $$ language plpgsql
-    `;
-    await sql`
-      create trigger test_refuse_id_row before insert on id_verifications
-      for each row execute function test_refuse_id_row()
-    `;
-    try {
-      const payload = body();
-      const result = await post('/auth/register', payload);
-
-      expect(result.status).toBe(500);
-      const left = await db.select().from(users).where(eq(users.username, payload.username));
-      expect(left).toHaveLength(0);
-    } finally {
-      await sql`drop trigger if exists test_refuse_id_row on id_verifications`;
-      await sql`drop function if exists test_refuse_id_row()`;
-    }
-
-    // And registration works again once nothing refuses it.
-    expect((await post('/auth/register', body())).status).toBe(201);
   });
 });

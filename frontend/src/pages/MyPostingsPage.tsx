@@ -22,8 +22,6 @@ import { formatBudgetRange } from '@/lib/money';
 import { pbBottomNav } from '@/lib/bottom-nav';
 import { toApiError } from '@/lib/api-client';
 import { AccountPageHeading } from './account/AccountPageHeading';
-import { BrowseOnlyNote } from '@/features/verification/BrowseOnlyNote';
-import { useVerificationGate } from '@/features/verification/useVerificationGate';
 import '@/i18n/catalogs/my-postings';
 import { Message } from '@/i18n/Message';
 
@@ -37,7 +35,6 @@ export function MyPostingsPage() {
   const close = useClosePosting();
   const del = useDeletePosting();
   const toast = useToast();
-  const { browseOnly } = useVerificationGate();
 
   async function onClose(id: string) {
     await toast.run(
@@ -69,7 +66,7 @@ export function MyPostingsPage() {
           </p>
 
           {/* The empty state carries its own, so this is still one button. */}
-          {populated && !browseOnly && (
+          {populated && (
             <div className="mt-6">
               <ButtonLink to="/postings/new">
                 <Message k="myPostings.post" />
@@ -86,14 +83,9 @@ export function MyPostingsPage() {
                 title={<Message k="myPostings.empty.title" />}
                 description={<Message k="myPostings.empty.description" />}
                 action={
-                  // Posting work waits for a verified ID (ADR 0057).
-                  browseOnly ? (
-                    <BrowseOnlyNote />
-                  ) : (
-                    <ButtonLink to="/postings/new" size="sm">
-                      <Message k="myPostings.post" />
-                    </ButtonLink>
-                  )
+                  <ButtonLink to="/postings/new" size="sm">
+                    <Message k="myPostings.post" />
+                  </ButtonLink>
                 }
               />
             )}

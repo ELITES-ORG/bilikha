@@ -37,7 +37,7 @@ const EMPTY: Record<View, { title: string; description: string }> = {
 };
 
 /**
- * New accounts' IDs waiting for a decision (ADR 0057), oldest first — there is
+ * People's IDs waiting for a decision (ADR 0057), oldest first — there is
  * no deadline for a review, so nobody should wait longest. Appeals, oldest
  * first too, are a person's one challenge to a *not from Biliran* decline.
  * Decided shows the last 7 days, while a decision can still be changed. Part of

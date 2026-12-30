@@ -3,6 +3,7 @@ import type {
   AccountStatus,
   AdminAccount,
   AdminProfileDetail,
+  AdminProfileIdStatus,
   AdminProfileListResult,
   AdminProfileStatus,
   AdminQueueStatus,
@@ -12,6 +13,7 @@ import {
   creativeProfiles,
   creativeProfileSubdomains,
   creativeSubdomains,
+  idVerifications,
   moderationActions,
   municipalities,
   sessions,
@@ -32,6 +34,20 @@ export type {
 
 type ProfileStatus = AdminProfileStatus;
 type ProfileQueueStatus = AdminQueueStatus;
+
+/** The owner's latest ID, as the queue reads it (ADR 0065). An open row with no photos is no ID. */
+const ownerIdStatus = sql<AdminProfileIdStatus>`coalesce((
+  select case
+    when iv.status = 'verified' then 'verified'
+    when iv.status <> 'pending' then 'declined'
+    when iv.submitted_at is not null then 'waiting'
+    else 'none'
+  end
+  from ${idVerifications} iv
+  where iv.user_id = ${users.id}
+  order by iv.created_at desc
+  limit 1
+), 'none')`;
 
 export async function listProfiles(options: {
   status: ProfileQueueStatus;
@@ -55,6 +71,7 @@ export async function listProfiles(options: {
         select count(*)::int from creative_profile_subdomains cps
         where cps.profile_id = ${creativeProfiles.id}
       )`.mapWith(Number),
+      idStatus: ownerIdStatus,
     })
     .from(creativeProfiles)
     .innerJoin(users, eq(creativeProfiles.userId, users.id))
@@ -101,6 +118,7 @@ export async function listProfiles(options: {
       username: row.username,
       municipality: row.municipality,
       subdomainCount: row.subdomainCount,
+      idStatus: row.idStatus,
     })),
     total: totals?.total ?? 0,
   };
@@ -148,6 +166,7 @@ export async function getProfile(id: string): Promise<AdminProfileDetail> {
       phone: users.phone,
       birthDate: users.birthDate,
       municipality: municipalities.name,
+      idStatus: ownerIdStatus,
     })
     .from(creativeProfiles)
     .innerJoin(users, eq(creativeProfiles.userId, users.id))
@@ -156,6 +175,13 @@ export async function getProfile(id: string): Promise<AdminProfileDetail> {
     .limit(1);
 
   if (!profile) throw AppError.notFound('No such profile.');
+
+  const [latestId] = await db
+    .select({ id: idVerifications.id })
+    .from(idVerifications)
+    .where(and(eq(idVerifications.userId, profile.userId), isNotNull(idVerifications.submittedAt)))
+    .orderBy(desc(idVerifications.createdAt))
+    .limit(1);
 
   const subdomains = await db
     .select({
@@ -201,6 +227,8 @@ export async function getProfile(id: string): Promise<AdminProfileDetail> {
     phone: profile.phone,
     birthDate: profile.birthDate,
     municipality: profile.municipality,
+    idStatus: profile.idStatus,
+    idVerificationId: latestId?.id ?? null,
     subdomains,
     history: history.map((entry) => ({
       action: entry.action,
@@ -261,6 +289,28 @@ export async function moderate(input: {
         : 'pending_review';
 
   const updated = await db.transaction(async (tx) => {
+    // Only a verified person's page goes public (ADR 0065). The lock makes a
+    // decision on the same ID wait, so one of the two sees the other.
+    if (input.action === 'approved') {
+      const [latest] = await tx
+        .select({ status: idVerifications.status })
+        .from(idVerifications)
+        .innerJoin(creativeProfiles, eq(creativeProfiles.userId, idVerifications.userId))
+        .where(eq(creativeProfiles.id, input.profileId))
+        .orderBy(desc(idVerifications.createdAt))
+        .limit(1)
+        .for('share', { of: idVerifications });
+      if (latest?.status !== 'verified') {
+        const [exists] = await tx
+          .select({ id: creativeProfiles.id })
+          .from(creativeProfiles)
+          .where(eq(creativeProfiles.id, input.profileId))
+          .limit(1);
+        if (!exists) throw AppError.notFound('No such profile.');
+        throw AppError.conflict('This page cannot be published until its owner’s ID is verified.');
+      }
+    }
+
     const [updated] = await tx
       .update(creativeProfiles)
       .set({
