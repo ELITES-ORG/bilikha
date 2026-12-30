@@ -99,11 +99,13 @@ export function LegalLayout({
 
             <div className="mt-10 space-y-8">{children}</div>
 
-            {!LEGAL_CONTACT && (
-              <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-muted">
-                <LegalText k="legal.contactPending" />
-              </p>
-            )}
+            <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-muted">
+              <LegalText k="legal.contactBefore" />
+              <a className="link-underline text-navy-700" href={`mailto:${LEGAL_CONTACT}`}>
+                {LEGAL_CONTACT}
+              </a>
+              <LegalText k="legal.contactAfter" />
+            </p>
 
             <p className="mt-12 border-t border-hairline pt-6 text-sm">
               <Link

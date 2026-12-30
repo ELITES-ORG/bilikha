@@ -27,8 +27,10 @@ export type { PublicUser } from '../../contracts/auth.js';
  *  Biliran (ADR 0057, plan 0053 Phase 5). It moved to 2026-10-24 when the
  *  privacy notice began saying that photos, audio, video and PDFs can be sent
  *  in messages, that only the two people can open them, and that all but PDFs
- *  are deleted after 30 days (ADR 0060, plan 0060 Step 6.4). */
-export const CONSENT_VERSION = '2026-10-24';
+ *  are deleted after 30 days (ADR 0060, plan 0060 Step 6.4). It moved to
+ *  2026-12-30 when the notice began giving an address to write to, and listing
+ *  the cover photo among what is public (issue #134). */
+export const CONSENT_VERSION = '2026-12-30';
 
 export async function registerUser(input: RegisterInput): Promise<PublicUser> {
   const usernameNormalized = normalizeUsername(input.username);

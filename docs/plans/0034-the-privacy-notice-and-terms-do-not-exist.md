@@ -137,10 +137,9 @@ adapted from a template.**
 
 **What is still owed, and it is not cosmetic:**
 
-1. **A contact address.** `LEGAL_CONTACT` in `frontend/src/lib/legal.ts` is
-   `null`, and both pages say the channel is being set up rather than printing
-   an address that bounces. RA 10173 expects a data subject to have somewhere to
-   write. Setting that constant completes both pages.
+1. ~~**A contact address.**~~ Done on 2026-12-30 (issue #134): both pages and
+   the site footer give the address in `LEGAL_CONTACT`,
+   `frontend/src/lib/legal.ts`. Somebody has to read that inbox.
 2. **Review by someone qualified.** These are accurate about the system. Whether
    they are sufficient under RA 10173 — and whether NPC registration as a
    personal information controller is required — is not an engineering question.

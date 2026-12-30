@@ -25,7 +25,8 @@ export const filLegal: Catalog = {
   // a link, a name or a value that is not translated.
   'legal.lastUpdatedBefore': '',
   'legal.lastUpdatedAfter': '',
-  'legal.contactPending': '',
+  'legal.contactBefore': '',
+  'legal.contactAfter': '',
   'legal.onThisPage': '',
   'privacy.title': '',
   'privacy.summary': '',
@@ -135,7 +136,6 @@ export const filLegal: Catalog = {
   'privacy.rights.manualRest': '',
   'privacy.rights.writeBefore': '',
   'privacy.rights.writeAfter': '',
-  'privacy.rights.askRegistrar': '',
   'privacy.rights.sharedRecords': '',
   'privacy.changes.heading': '',
   'privacy.changes.body': '',
