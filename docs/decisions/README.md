@@ -57,7 +57,7 @@ Number sequentially. Never renumber.
 | [0018](./0018-conversations-replace-one-shot-inquiries.md) | Conversations replace one-shot inquiries, in-app only | Accepted (amended by 0024) |
 | [0019](./0019-one-account-creative-as-attachable-role.md) | One account; creative is a role you add | Accepted (amended by 0020) |
 | [0020](./0020-location-required-biliran-only.md) | Location required at registration, Biliran only | Accepted (proved by an ID, 0057) |
-| [0021](./0021-image-storage-and-upload-path.md) | Image storage, sized in the browser, uploaded directly | Accepted (scope and budget superseded by 0046; private ID bucket in 0057; cover sizes in 0061) |
+| [0021](./0021-image-storage-and-upload-path.md) | Image storage, sized in the browser, uploaded directly | Accepted (scope and budget superseded by 0046; private ID bucket in 0057; cover sizes in 0061; photo quality in 0063) |
 | [0022](./0022-offers-replace-portfolio.md) | Offers replace the portfolio; the directory indexes offers | Accepted (amended by 0046) |
 | [0023](./0023-bottom-navigation-on-phones.md) | Bottom navigation on phones | Accepted |
 | [0024](./0024-offers-attach-to-messages.md) | An offer attaches to a message, not a conversation | Accepted |
@@ -99,3 +99,4 @@ Number sequentially. Never renumber.
 | [0060](./0060-message-files-are-private-and-photos-audio-video-expire.md) | Message files are private, and photos, audio and video expire after 30 days | Accepted (amended 2026-10-19) |
 | [0061](./0061-a-cover-is-a-reviewed-profile-image.md) | A cover is a reviewed profile image, stored at two fixed widths | Accepted |
 | [0062](./0062-everything-runs-on-render-one-service-per-environment.md) | Everything runs on Render, one service per environment | Accepted |
+| [0063](./0063-uploads-are-kept-small.md) | Uploads are kept small, and unused files are deleted every day | Accepted |

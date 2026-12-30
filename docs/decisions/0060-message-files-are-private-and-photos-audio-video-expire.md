@@ -54,7 +54,8 @@ answers the line ADR 0029 drew. A message with a file may have an empty body.
 
 **`message` is a destination in the pipeline's limits table.** Its row carries
 #66's limits: image 2 MB stored (20 MB picked), audio 15 MB and 10 minutes,
-video 100 MB and 3 minutes, PDF 10 MB — and **five files a message, any mix**.
+video 50 MB and 3 minutes (100 MB until
+[0063](./0063-uploads-are-kept-small.md)), PDF 10 MB — and **five files a message, any mix**.
 A ticket is issued against a conversation the caller is in, after the same
 checks as an offer's (type, size, duration, rate limit) plus the conversation's:
 a participant, not blocked by the other person, not over five files pending

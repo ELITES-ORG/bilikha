@@ -2,7 +2,7 @@ import { env } from '../../config/env.js';
 import type { KindLimitView, MediaKind, MediaLimits, UploadDestination } from '../../contracts/media.js';
 
 /**
- * Every upload limit, in one place (ADR 0046). The browser reads them from
+ * Every upload limit, in one place (ADR 0046; video sizes from ADR 0063). The browser reads them from
  * `GET /api/v1/media/limits` and never keeps its own copy. MB is 1,000,000
  * bytes, as Supabase counts it.
  */
@@ -62,12 +62,12 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadDestination, Readonly<Record<M
       extensions: { 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg' },
     },
     video: {
-      maxBytes: 300 * MB,
+      maxBytes: 100 * MB,
       maxPickedBytes: null,
       maxDurationSeconds: 300,
       mimeTypes: ['video/mp4', 'video/webm'],
       perTarget: 2,
-      reservedBytes: 302 * MB,
+      reservedBytes: 102 * MB,
       transport: 'tus',
       bucketSuffix: '-video',
       extensions: { 'video/mp4': 'mp4', 'video/webm': 'webm' },
@@ -111,12 +111,12 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadDestination, Readonly<Record<M
       extensions: { 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg' },
     },
     video: {
-      maxBytes: 100 * MB,
+      maxBytes: 50 * MB,
       maxPickedBytes: null,
       maxDurationSeconds: 180,
       mimeTypes: ['video/mp4', 'video/webm'],
       perTarget: 5,
-      reservedBytes: 102 * MB,
+      reservedBytes: 52 * MB,
       transport: 'tus',
       bucketSuffix: '-messages-video',
       extensions: { 'video/mp4': 'mp4', 'video/webm': 'webm' },

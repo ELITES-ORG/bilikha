@@ -18,6 +18,9 @@
 > **Covers add two more fixed sizes, in [0061](./0061-a-cover-is-a-reviewed-profile-image.md).**
 > A profile cover is stored 1920px and 768px wide, fitted to width, and is
 > committed to in the same way as the sizes below.
+>
+> **How hard photos are compressed is set in [0063](./0063-uploads-are-kept-small.md):**
+> quality 0.75, and 0.82 for an ID. Unused files are deleted every day.
 
 ## Context
 

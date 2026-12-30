@@ -40,7 +40,7 @@ export const enOffers = {
   'offers.media.add': 'Add media',
   'offers.media.addImage': 'Add image',
   'offers.media.limits':
-    'Images up to 20 MB · Audio up to 15 MB and 10 minutes · Video up to 300 MB and 5 minutes · PDF up to 10 MB',
+    'Images up to 20 MB · Audio up to 15 MB and 10 minutes · Video up to 100 MB and 5 minutes · PDF up to 10 MB',
   'offers.media.limitsImagesOnly': 'Images up to 20 MB.',
   'offers.media.quota': '{used} of {total} used',
   'offers.media.rights': 'Only upload work you made or have the rights to share.',

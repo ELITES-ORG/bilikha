@@ -239,7 +239,7 @@ changes such as `contact_preference` do not set the flag.
 
 Up to six service listings per creative profile. Cascade deletes when the
 profile goes. Storage objects under `offer_images` are cleaned by
-`npm run media:prune`, by deleting an offer or photo, or by a review decision.
+the API's daily pass, by deleting an offer or photo, or by a review decision.
 See [ADR 0022](../decisions/0022-offers-replace-portfolio.md).
 
 Only `published` offers are public ([ADR 0058](../decisions/0058-content-waits-for-approval-beside-what-is-public.md)). A change to a published offer
@@ -331,8 +331,8 @@ An upload ticket that has been issued and not yet attached
 It reserves its kind's largest size against the uploader's quota, and counts
 toward the target's per-kind limit, until it is attached, abandoned, or expires
 after 24 hours. A message's reservations count toward its five files and no
-quota ([ADR 0060](../decisions/0060-message-files-are-private-and-photos-audio-video-expire.md)). Attaching deletes it. `media:prune -- --delete` removes expired
-rows.
+quota ([ADR 0060](../decisions/0060-message-files-are-private-and-photos-audio-video-expire.md)). Attaching deletes it. The API removes expired rows
+once a day ([ADR 0063](../decisions/0063-uploads-are-kept-small.md)).
 
 | Column | Type | Notes |
 |---|---|---|

@@ -58,7 +58,7 @@ describe('media limits', () => {
 
       expect(limits.image).toMatchObject({ maxBytes: 2 * MB, maxPickedBytes: 20 * MB, transport: 'put' });
       expect(limits.audio).toMatchObject({ maxBytes: 15 * MB, maxDurationSeconds: 600, transport: 'tus' });
-      expect(limits.video).toMatchObject({ maxBytes: 100 * MB, maxDurationSeconds: 180, transport: 'tus' });
+      expect(limits.video).toMatchObject({ maxBytes: 50 * MB, maxDurationSeconds: 180, transport: 'tus' });
       expect(limits.document).toMatchObject({ maxBytes: 10 * MB, mimeTypes: ['application/pdf'], transport: 'tus' });
       for (const kind of MEDIA_KINDS) expect(limits[kind].perTarget, kind).toBe(5);
       expect(FILES_PER_MESSAGE).toBe(5);

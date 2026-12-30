@@ -423,7 +423,7 @@ export async function storedObject(bucket: string, objectKey: string): Promise<S
 
 /**
  * The first `count` bytes of a stored object, for checking its file signature.
- * Asks for a byte range and stops reading once it has enough, so a 300 MB video
+ * Asks for a byte range and stops reading once it has enough, so a 100 MB video
  * costs 64 bytes. Fewer come back only when the object is shorter.
  */
 export async function readFirstBytes(bucket: string, objectKey: string, count = 64): Promise<Uint8Array> {

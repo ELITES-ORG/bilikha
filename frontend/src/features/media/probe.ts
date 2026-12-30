@@ -1,4 +1,4 @@
-import { encodeCanvas } from '@/lib/image';
+import { PHOTO_QUALITY, encodeCanvas } from '@/lib/image';
 
 /**
  * Reading a picked audio or video file in the browser: its length, its video
@@ -204,12 +204,12 @@ export function capturePoster(file: File): Promise<Blob | null> {
               return;
             }
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const webp = await encodeCanvas(canvas, 'image/webp', 0.82);
+            const webp = await encodeCanvas(canvas, 'image/webp', PHOTO_QUALITY);
             if (webp && webp.type === 'image/webp') {
               settle(webp);
               return;
             }
-            settle(await encodeCanvas(canvas, 'image/jpeg', 0.82));
+            settle(await encodeCanvas(canvas, 'image/jpeg', PHOTO_QUALITY));
           } catch {
             settle(null);
           }

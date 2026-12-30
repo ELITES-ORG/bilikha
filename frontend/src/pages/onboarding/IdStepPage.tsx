@@ -12,7 +12,7 @@ import { ID_TYPE_OPTIONS, idTypeOption, type IdTypeGroup } from '@/features/veri
 import { inRegistrationFlow, needsIdStep, sentFromLockedPage } from '@/features/verification/status';
 import { useI18n, type ResolvedMessage } from '@/i18n/i18n-context';
 import { ApiError } from '@/lib/api-client';
-import { ID_EDGE, resizeImage } from '@/lib/image';
+import { ID_EDGE, ID_QUALITY, resizeImage } from '@/lib/image';
 import { safeReturnPath } from '@/lib/return-path';
 
 type Side = 'front' | 'back';
@@ -89,7 +89,7 @@ export function IdStepPage() {
     setSide(side, { state: 'uploading' });
     setSubmitError(null);
     try {
-      const blob = await resizeImage(file, ID_EDGE);
+      const blob = await resizeImage(file, ID_EDGE, ID_QUALITY);
       const contentType = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
       const ticket = await requestIdUploadUrl(side, contentType);
       try {
