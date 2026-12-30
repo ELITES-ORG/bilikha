@@ -8,8 +8,9 @@ const seedSubdomains = CREATIVE_DOMAINS.flatMap((domain) => domain.subdomains);
 
 /**
  * Issue #17. The seed is insert-only (ADR 0049), so existing databases get
- * their singular labels from a hand-written backfill migration instead. The
- * two lists are written separately; this is what keeps them from drifting.
+ * their singular labels from a hand-written backfill migration instead. It
+ * holds the first 81 crafts for good: ADR 0064 changed the list later, in a
+ * migration of its own (practical-crafts.test.ts).
  */
 describe('singular label backfill migration', () => {
   const backfill = readFileSync(
@@ -17,15 +18,7 @@ describe('singular label backfill migration', () => {
     'utf8',
   );
 
-  it('sets every seed sub-domain to the same singular the seed inserts', () => {
-    for (const sub of seedSubdomains) {
-      expect(backfill, sub.slug).toContain(
-        `WHEN '${sub.slug}' THEN '${sub.singularName.replace(/'/g, "''")}'`,
-      );
-    }
-  });
-
-  it('lists exactly the 81 seed sub-domains', () => {
+  it('lists the 81 crafts Bilikha started with', () => {
     expect(backfill.match(/WHEN '/g) ?? []).toHaveLength(81);
   });
 

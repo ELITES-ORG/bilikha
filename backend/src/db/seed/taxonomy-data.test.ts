@@ -9,12 +9,12 @@ function singularOf(slug: string): string | undefined {
 
 /**
  * Issue #17. Every sub-domain carries a curated singular label, written by a
- * person rather than derived from the plural, because the 81 names include
- * organisations, things and compounds.
+ * person rather than derived from the plural, because names like
+ * "Dancers and Dance Troupes" follow no rule.
  */
 describe('seed taxonomy — singular labels', () => {
-  it('has exactly 81 sub-domains', () => {
-    expect(subdomains).toHaveLength(81);
+  it('has exactly 91 sub-domains', () => {
+    expect(subdomains).toHaveLength(91);
   });
 
   it('gives every sub-domain a singular label of at least two characters', () => {

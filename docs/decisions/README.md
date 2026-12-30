@@ -100,3 +100,4 @@ Number sequentially. Never renumber.
 | [0061](./0061-a-cover-is-a-reviewed-profile-image.md) | A cover is a reviewed profile image, stored at two fixed widths | Accepted |
 | [0062](./0062-everything-runs-on-render-one-service-per-environment.md) | Everything runs on Render, one service per environment | Accepted |
 | [0063](./0063-uploads-are-kept-small.md) | Uploads are kept small, and unused files are deleted every day | Accepted |
+| [0064](./0064-a-craft-names-what-a-person-does.md) | A craft names what a person does | Accepted |

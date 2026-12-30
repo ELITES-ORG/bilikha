@@ -209,7 +209,7 @@ export const organizationInvitations = pgTable(
 );
 
 /**
- * What the organisation does — Gaming Studios, Film Production Companies.
+ * What the organisation does — Filmmakers, Game Developers.
  * Mirrors `creative_profile_subdomains` exactly, including the one-primary
  * index.
  *

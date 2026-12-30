@@ -48,7 +48,7 @@ export const adminTaxonomyKeys = {
 };
 
 /**
- * The whole tree in one request, archived items included. Nine domains and 81
+ * The whole tree in one request, archived items included. Nine domains and 91
  * sub-domains is small enough that paging it would cost more than it saves,
  * and an administrator renaming one item wants to see its siblings.
  */

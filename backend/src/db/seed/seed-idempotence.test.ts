@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { db } from '../index.js';
 import { creativeDomains, creativeSubdomains } from '../schema/index.js';
 
@@ -49,10 +49,14 @@ describe('reference-data seed', () => {
     await reseed();
 
     const domains = await db.select({ slug: creativeDomains.slug }).from(creativeDomains);
-    const subdomains = await db.select({ slug: creativeSubdomains.slug }).from(creativeSubdomains);
+    // Active ones: a database older than ADR 0064 also holds archived crafts.
+    const subdomains = await db
+      .select({ slug: creativeSubdomains.slug })
+      .from(creativeSubdomains)
+      .where(isNull(creativeSubdomains.archivedAt));
 
     expect(domains).toHaveLength(9);
-    expect(subdomains).toHaveLength(81);
+    expect(subdomains).toHaveLength(91);
   });
 
   it('does not overwrite a label an administrator changed', async () => {

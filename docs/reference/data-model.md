@@ -73,7 +73,9 @@ Indexes:
 
 ## `creative_subdomains`
 
-81 rows across the nine domains.
+91 active rows across the nine domains. A database older than
+[ADR 0064](../decisions/0064-a-craft-names-what-a-person-does.md) also holds the
+29 crafts it archived.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -697,7 +699,7 @@ registered — a client is not a creative.
 |---|---|---|
 | `id` | `uuid` PK | |
 | `user_id` | `uuid` FK → `users.id` | The client; `ON DELETE CASCADE` |
-| `subdomain_id` | `uuid` FK → `creative_subdomains.id` | Any of the 81; `ON DELETE RESTRICT` |
+| `subdomain_id` | `uuid` FK → `creative_subdomains.id` | Any active one when it is posted; `ON DELETE RESTRICT` |
 | `municipality_id` | `uuid` FK → `municipalities.id` | Where the work is; `ON DELETE RESTRICT` |
 | `title` | `text` | |
 | `description` | `text` null | Contact-detail patterns set `flagged_at` (advisory) |
