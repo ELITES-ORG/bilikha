@@ -15,23 +15,19 @@ export const LEGAL_OPERATOR = 'Provincial Government of Biliran';
 
 /**
  * Where a person writes to exercise a right under RA 10173, or to reach
- * whoever runs the registry.
+ * whoever runs the registry. Shown on both pages and in the site footer.
  *
- * **This is null until a real inbox exists.** Both pages then say plainly that
- * the address is being set up rather than printing one that bounces, because a
- * privacy notice naming an unmonitored address is a worse failure than one
- * admitting the channel is not ready: the first looks answered, the second
- * looks unfinished, and only the second is true.
- *
- * Set it to the address and both pages complete themselves.
+ * Chosen by reyxdz on 2026-12-30 (issue #134). **Somebody must read this
+ * inbox**: a privacy notice naming an address nobody reads looks answered and
+ * is not. Change it here, and nowhere else, if the inbox changes.
  */
-export const LEGAL_CONTACT: string | null = null;
+export const LEGAL_CONTACT = 'connect.with.elites@gmail.com';
 
 /**
  * When these documents were last changed. Shown on both pages: a notice with no
  * date cannot be checked against what a person agreed to.
  */
-export const LEGAL_LAST_UPDATED = '24 October 2026';
+export const LEGAL_LAST_UPDATED = '30 December 2026';
 
 /**
  * Mirrors `CONSENT_VERSION` in `backend/src/modules/auth/auth.service.ts`,
@@ -56,5 +52,9 @@ export const LEGAL_LAST_UPDATED = '24 October 2026';
  * 2026-10-24: the notice began saying that photos, audio, video and PDFs can
  * be sent in messages, that only the two people can open them, and that all
  * but PDFs are deleted after 30 days (ADR 0060, plan 0060 Step 6.4).
+ *
+ * 2026-12-30: the notice began giving an address to write to, listing the
+ * cover photo among what is public, and saying which details people can change
+ * themselves (issue #134).
  */
-export const CONSENT_VERSION = '2026-10-24';
+export const CONSENT_VERSION = '2026-12-30';

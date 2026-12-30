@@ -457,14 +457,12 @@ function SiteFooter() {
             <p className="mt-1 max-w-sm text-sm text-ink-subtle">
               A registry of creative work in the province of Biliran.
             </p>
-            {LEGAL_CONTACT && (
-              <p className="mt-3 text-sm text-ink-subtle">
-                Write to{' '}
-                <a href={`mailto:${LEGAL_CONTACT}`} className="u-tap link-underline text-ink-muted">
-                  {LEGAL_CONTACT}
-                </a>
-              </p>
-            )}
+            <p className="mt-3 text-sm text-ink-subtle">
+              Write to{' '}
+              <a href={`mailto:${LEGAL_CONTACT}`} className="u-tap link-underline text-ink-muted">
+                {LEGAL_CONTACT}
+              </a>
+            </p>
           </div>
 
           <nav aria-label="Footer">
