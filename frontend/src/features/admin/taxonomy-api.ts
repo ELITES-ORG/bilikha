@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, toApiError } from '@/lib/api-client';
 import type {
   AdminTaxonomyDomain,
+  AdminTaxonomyMeta,
   AdminTaxonomySubdomain,
   SearchMiss,
   SubdomainAlias,
@@ -35,6 +36,11 @@ interface ApiResponse<T> {
   data: T;
 }
 
+interface TreeResponse {
+  data: AdminTaxonomyDomain[];
+  meta: AdminTaxonomyMeta;
+}
+
 interface ChangesResponse {
   data: TaxonomyChangeEntry[];
   meta: ListMeta;
@@ -55,10 +61,10 @@ export const adminTaxonomyKeys = {
 export function useAdminTaxonomy() {
   return useQuery({
     queryKey: adminTaxonomyKeys.tree(),
-    queryFn: async (): Promise<AdminTaxonomyDomain[]> => {
+    queryFn: async (): Promise<TreeResponse> => {
       try {
-        const { data } = await apiClient.get<ApiResponse<AdminTaxonomyDomain[]>>('/admin/taxonomy');
-        return data.data;
+        const { data } = await apiClient.get<TreeResponse>('/admin/taxonomy');
+        return data;
       } catch (error) {
         throw toApiError(error);
       }

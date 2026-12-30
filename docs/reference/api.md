@@ -1374,6 +1374,11 @@ only surface that sees either; the public
 [`GET /api/v1/taxonomy/domains`](#get-apiv1taxonomydomains) serves active items
 only (ADR 0049).
 
+`meta.editable` says whether editing is on. While `TAXONOMY_EDITING` is off
+([environment](./environment.md)), every endpoint below that changes the
+taxonomy, aliases included, answers `403 TAXONOMY_EDITING_OFF`. Reading works as
+usual.
+
 ### `POST /api/v1/admin/taxonomy/domains`
 
 Body `{ "slug", "name", "description"?, "displayOrder"? }`. `201` with the

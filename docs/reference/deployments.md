@@ -152,7 +152,7 @@ between environments:**
 | `ID_HASH_SECRET` | `openssl rand -hex 32`, **a different value on each service**. **Never rotate it** — a new secret makes every stored ID-number hash unmatchable. Without it no new account can be verified with an ID number |
 | `SENTRY_DSN` | The `bilikha-api` DSN, the same on both services — see [Sentry](#sentry--error-reports). Optional |
 | `VITE_SENTRY_DSN` | The `bilikha-web` DSN, the same on both. Optional. Put into the website when it is built, so a change needs a redeploy |
-| `MEDIA_UPLOAD_KINDS`, `MESSAGE_ATTACHMENTS` | Not in `render.yaml`. Added by hand where they are switched on — see [Environment variables](./environment.md) |
+| `MEDIA_UPLOAD_KINDS`, `MESSAGE_ATTACHMENTS`, `TAXONOMY_EDITING` | Not in `render.yaml`. Added by hand where they are switched on — see [Environment variables](./environment.md) |
 
 `SESSION_SECRET` is made by Render, different on each service. The ID bucket is
 **private**, 10 MB, `image/webp, image/jpeg`, no policies; ID uploads are

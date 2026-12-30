@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { and, asc, eq, like, ne, sql } from 'drizzle-orm';
 import { createApp } from '../../app.js';
+import { env } from '../../config/env.js';
 import { db } from '../../db/index.js';
 import {
   creativeDomains,
@@ -163,13 +164,16 @@ describe('adding and removing an everyday word', () => {
 describe('the alias and unmatched-search endpoints', () => {
   let server: Server;
   let base: string;
+  const editing = env.TAXONOMY_EDITING;
 
   beforeAll(() => {
+    env.TAXONOMY_EDITING = true;
     server = createApp().listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
   });
 
   afterAll(() => {
+    env.TAXONOMY_EDITING = editing;
     server.close();
   });
 
