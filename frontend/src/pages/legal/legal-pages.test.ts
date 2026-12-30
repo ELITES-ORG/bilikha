@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { en } from '@/i18n/catalogs/en';
 import { enLegal } from '@/i18n/catalogs/legal/en';
 import { I18nProvider } from '@/i18n/I18nProvider';
+import { LEGAL_CONTACT } from '@/lib/legal';
 import { PrivacyPage } from './PrivacyPage';
 import { TermsPage } from './TermsPage';
 
@@ -59,5 +60,21 @@ describe.each([
     expect(host.querySelector('h1')!.textContent).toBe(title);
     expect(textNodes(host).filter((text) => KEYS.has(text))).toEqual([]);
     expect(textNodes(host).filter((text) => /^(privacy|terms|legal)\.\w/.test(text))).toEqual([]);
+  });
+
+  it('gives an address to write to, and sends nobody to "whoever registered you" (issue #134)', async () => {
+    const host = await render(page);
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]')];
+
+    expect(LEGAL_CONTACT).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link.getAttribute('href')).toBe(`mailto:${LEGAL_CONTACT}`);
+      expect(link.textContent).toBe(LEGAL_CONTACT);
+    }
+    expect(host.textContent).toContain(
+      `For questions about your information, or to have it corrected or deleted, contact ${LEGAL_CONTACT}.`,
+    );
+    expect(host.textContent).not.toMatch(/registered you|being set up/i);
   });
 });

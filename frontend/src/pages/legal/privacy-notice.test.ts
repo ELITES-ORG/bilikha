@@ -87,6 +87,21 @@ describe('privacy notice: the photo of your ID', () => {
   });
 });
 
+describe('privacy notice: what people can change, and what is public (issue #134)', () => {
+  it('says only what the profile settings page lets people change', () => {
+    const correct = enLegal['privacy.rights.correct'];
+
+    // updateProfileSchema has no email address, phone number or birthday.
+    expect(correct).not.toContain('most of it');
+    expect(correct).toContain('if you have a creative profile');
+    expect(correct).toContain('Ask us for the rest, such as your email address or phone number');
+  });
+
+  it('lists the cover photo among what is public', () => {
+    expect(enLegal['privacy.public.bioRest']).toContain('cover photo');
+  });
+});
+
 describe('privacy notice: files sent in messages', () => {
   it('says who can open them, how long they are kept, and that both people are told first (ADR 0060)', () => {
     expect(enLegal['privacy.usage.messagesRest']).toContain('opened only by the two of you');

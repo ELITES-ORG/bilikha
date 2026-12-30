@@ -219,17 +219,11 @@ export function PrivacyPage() {
             <LegalText k="privacy.rights.manualLead" />
           </strong>{' '}
           <LegalText k="privacy.rights.manualRest" />{' '}
-          {LEGAL_CONTACT ? (
-            <>
-              <LegalText k="privacy.rights.writeBefore" />
-              <a className="link-underline text-navy-700" href={`mailto:${LEGAL_CONTACT}`}>
-                {LEGAL_CONTACT}
-              </a>
-              <LegalText k="privacy.rights.writeAfter" />
-            </>
-          ) : (
-            <LegalText k="privacy.rights.askRegistrar" />
-          )}
+          <LegalText k="privacy.rights.writeBefore" />
+          <a className="link-underline text-navy-700" href={`mailto:${LEGAL_CONTACT}`}>
+            {LEGAL_CONTACT}
+          </a>
+          <LegalText k="privacy.rights.writeAfter" />
         </p>
         <p>
           <LegalText k="privacy.rights.sharedRecords" />
