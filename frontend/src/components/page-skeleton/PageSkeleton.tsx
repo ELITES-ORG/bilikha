@@ -99,7 +99,7 @@ export function PageSkeleton({
   pathname: string;
   scope: FallbackScope;
   generic?: boolean;
-  /** Shown above the page body: the line that says the server is waking. */
+  /** Shown above the page body: the line that says the wait is a long one. */
   notice?: ReactNode;
 }) {
   if (generic) {
