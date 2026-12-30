@@ -307,13 +307,13 @@ describe('/api/v1/media upload pipeline', () => {
     const big = await ticket(cookie, audio(offer.id, { sizeBytes: 15 * MB + 1 }));
     const bigPoster = await ticket(cookie, video(offer.id, { thumbSizeBytes: 2 * MB + 1 }));
     const noThumb = await ticket(cookie, image(offer.id, { thumbSizeBytes: undefined }));
-    const bigVideo = await ticket(cookie, video(offer.id, { sizeBytes: 300 * MB + 1 }));
+    const bigVideo = await ticket(cookie, video(offer.id, { sizeBytes: 100 * MB + 1 }));
 
     expect(big.status).toBe(422);
     expect(big.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 15 * MB } });
     expect(bigPoster.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 2 * MB } });
     expect(noThumb.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 2 * MB } });
-    expect(bigVideo.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 300 * MB } });
+    expect(bigVideo.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 100 * MB } });
   });
 
   it('refuses audio or video without a duration, or over it, with 422 MEDIA_TOO_LONG', async () => {
@@ -435,11 +435,11 @@ describe('/api/v1/media upload pipeline', () => {
     const offer = limits.destinations.offer;
     expect(offer.image).toMatchObject({ enabled: true, maxBytes: 2 * MB, maxPickedBytes: 20 * MB, perTarget: 10 });
     expect(offer.audio).toMatchObject({ enabled: true, maxBytes: 15 * MB, maxDurationSeconds: 600, transport: 'tus' });
-    expect(offer.video).toMatchObject({ enabled: false, maxBytes: 300 * MB, maxDurationSeconds: 300, perTarget: 2 });
+    expect(offer.video).toMatchObject({ enabled: false, maxBytes: 100 * MB, maxDurationSeconds: 300, perTarget: 2 });
     expect(offer.document).toMatchObject({ enabled: false, mimeTypes: ['application/pdf'], perTarget: 3 });
     expect(limits.filesPerMessage).toBe(5);
     const message = limits.destinations.message;
-    expect(message.video).toMatchObject({ enabled: true, maxBytes: 100 * MB, maxDurationSeconds: 180, perTarget: 5 });
+    expect(message.video).toMatchObject({ enabled: true, maxBytes: 50 * MB, maxDurationSeconds: 180, perTarget: 5 });
 
     env.MESSAGE_ATTACHMENTS = false;
     const off = (await call(null, 'GET', '/limits')).data as MediaLimits;
@@ -558,7 +558,7 @@ describe('/api/v1/media upload pipeline', () => {
       const { conversation, cookie } = await inConversation();
 
       const long = await ticket(cookie, toMessage(video('', { durationSeconds: 181 }), conversation.id));
-      const large = await ticket(cookie, toMessage(video('', { sizeBytes: 100 * MB + 1 }), conversation.id));
+      const large = await ticket(cookie, toMessage(video('', { sizeBytes: 50 * MB + 1 }), conversation.id));
       const bigPdf = await ticket(cookie, toMessage(pdf({ sizeBytes: 10 * MB + 1 }), conversation.id));
       const bigPhoto = await ticket(cookie, toMessage(image('', { sizeBytes: 2 * MB + 1 }), conversation.id));
       const bigClip = await ticket(cookie, toMessage(audio('', { sizeBytes: 15 * MB + 1 }), conversation.id));
@@ -573,7 +573,7 @@ describe('/api/v1/media upload pipeline', () => {
 
       expect(long.status).toBe(422);
       expect(long.error).toMatchObject({ code: 'MEDIA_TOO_LONG', details: { maxDurationSeconds: 180 } });
-      expect(large.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 100 * MB } });
+      expect(large.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 50 * MB } });
       expect(bigPdf.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 10 * MB } });
       expect(bigPhoto.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 2 * MB } });
       expect(bigClip.error).toMatchObject({ code: 'MEDIA_TOO_LARGE', details: { maxBytes: 15 * MB } });
@@ -599,7 +599,7 @@ describe('/api/v1/media upload pipeline', () => {
       const { creative, conversation } = await inConversation();
       await insertItem(creative.offer.id, { kind: 'video', sizeBytes: 980 * MB });
 
-      const sent = await ticket(creative.cookie, toMessage(video('', { sizeBytes: 90 * MB }), conversation.id));
+      const sent = await ticket(creative.cookie, toMessage(video('', { sizeBytes: 45 * MB }), conversation.id));
       const usage = await call(creative.cookie, 'GET', '/usage');
       const offerAudio = await ticket(creative.cookie, audio(creative.offer.id, { sizeBytes: MB }));
 

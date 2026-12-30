@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { coverSize, resizeCover } from './image';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ID_EDGE, ID_QUALITY, coverSize, resizeCover, resizeImage } from './image';
 
 /**
  * A cover is stored at two widths, fitted to width and never upscaled
@@ -36,5 +36,58 @@ describe('cover sizes', () => {
   it('refuses a file over 20 MB before trying to read it', async () => {
     const file = new File([new Uint8Array(21 * 1024 * 1024)], 'huge.jpg', { type: 'image/jpeg' });
     await expect(resizeCover(file)).rejects.toThrow('That photo is too large — try one under 20 MB');
+  });
+});
+
+/** How hard a photo is compressed, and what a browser without WebP sends (ADR 0063). */
+describe('compressing a photo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A canvas that writes down what was done to it, in order. */
+  function fakeBrowser({ webp }: { webp: boolean }) {
+    const done: string[] = [];
+    const context = {
+      globalCompositeOperation: 'source-over',
+      fillStyle: '',
+      drawImage: () => done.push('photo'),
+      fillRect: () => done.push(`${context.fillStyle} ${context.globalCompositeOperation}`),
+    };
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => context,
+      toBlob: (give: (blob: Blob) => void, type: string, quality: number) => {
+        done.push(`${type} ${quality}`);
+        // A browser that cannot make WebP hands back a PNG.
+        give(new Blob(['x'], { type: type === 'image/webp' && !webp ? 'image/png' : type }));
+      },
+    };
+    vi.stubGlobal('document', { createElement: () => canvas });
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 4000, height: 3000, close: () => undefined }));
+    return { done, canvas };
+  }
+
+  const photo = new File(['x'], 'photo.png', { type: 'image/png' });
+
+  it('makes a WebP at quality 0.75, and leaves see-through parts alone', async () => {
+    const { done, canvas } = fakeBrowser({ webp: true });
+
+    expect((await resizeImage(photo, 1600)).type).toBe('image/webp');
+    expect(done).toEqual(['photo', 'image/webp 0.75']);
+    expect([canvas.width, canvas.height]).toEqual([1600, 1200]);
+  });
+
+  it('keeps an ID at quality 0.82, so its small print can be read', async () => {
+    const { done } = fakeBrowser({ webp: true });
+
+    await resizeImage(photo, ID_EDGE, ID_QUALITY);
+    expect(done).toEqual(['photo', 'image/webp 0.82']);
+  });
+
+  it('puts white behind the photo before making a JPEG', async () => {
+    const { done } = fakeBrowser({ webp: false });
+
+    expect((await resizeImage(photo, 400)).type).toBe('image/jpeg');
+    expect(done).toEqual(['photo', 'image/webp 0.75', 'white destination-over', 'image/jpeg 0.75']);
   });
 });

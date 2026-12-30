@@ -50,7 +50,7 @@ with a private bucket, by adding a row, not by changing the pipeline.
 |---|---|---|---|---|
 | Image | WebP or JPEG (JPEG, PNG, WebP or HEIC picked) | 2 MB stored, 20 MB picked | | 10 |
 | Audio | MP3, M4A/AAC, OGG/Opus | 15 MB | 10 min | 5 |
-| Video | MP4 (H.264), WebM | 300 MB | 5 min | 2 |
+| Video | MP4 (H.264), WebM | 100 MB (300 MB until [0063](./0063-uploads-are-kept-small.md)) | 5 min | 2 |
 | PDF | PDF | 10 MB | | 3 |
 
 SVG, HTML, archives, executables, Office files, WAV, FLAC, MOV and HEVC video
@@ -139,15 +139,15 @@ Superseded by 0058.
 - The off switch lets every pull request merge before production pays for Pro.
 
 **Bad.**
-- **Cost moves from zero to metered.** One 300 MB video watched in full 1,000
+- **Cost moves from zero to metered.** One 100 MB video watched in full 2,500
   times uses Pro's monthly egress. `preload="none"` and the size shown before
   play keep each download the viewer's choice.
 - **Phone video often fails the limits.** iPhones record MOV, usually HEVC, and
-  a 5-minute 1080p video is often over 300 MB. Those creatives must export or
+  a 5-minute 1080p video is far over 100 MB. Those creatives must export or
   trim first. The editor says so plainly.
 - **Duration and codec are only as honest as the browser.** The size cap still
   holds, and review catches the rest.
-- **Reserving the maximum needs headroom.** A video ticket reserves 302 MB until
+- **Reserving the maximum needs headroom.** A video ticket reserves 102 MB until
   it is confirmed or expires.
 - **Unconfirmed uploads sit in public buckets until they expire** (up to 24
   hours, within the uploader's quota). Their URLs are unguessable and never

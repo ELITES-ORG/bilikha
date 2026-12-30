@@ -11,6 +11,7 @@ import {
 import { idHashReady } from './modules/verification/id-number.js';
 import { startIdRetention } from './modules/verification/retention.js';
 import { startMessageExpiry } from './modules/conversations/message-expiry.js';
+import { startOrphanCleanup } from './modules/media/orphans.js';
 import { builtSiteDir } from './modules/site/site.js';
 import { closeDatabase } from './db/index.js';
 
@@ -75,6 +76,8 @@ const server = app.listen(env.PORT, () => {
   // Deletes expired message files and warns both people 3 days before
   // (ADR 0060). Beside the ID pass, for the same reason.
   startMessageExpiry();
+  // Deletes stored files nothing refers to any more, once a day (ADR 0063).
+  startOrphanCleanup();
 
   if (!idHashReady()) {
     logger.warn(

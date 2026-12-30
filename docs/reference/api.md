@@ -1604,7 +1604,7 @@ Contact-detail patterns in the description set `flaggedAt`.
 
 Deletes the row, then each file from its own bucket, with any thumbnail or
 poster from the image bucket. A file storage fails to delete is left for
-`media:prune`. Another creative's id → `404`.
+the API's daily clean-up. Another creative's id → `404`.
 
 ### `PUT /api/v1/offers/order`
 
@@ -1754,13 +1754,13 @@ and never keeps its own copy. MB is 1,000,000 bytes.
       "offer": {
         "image":    { "enabled": true,  "maxBytes": 2000000,   "maxPickedBytes": 20000000, "maxDurationSeconds": null, "mimeTypes": ["image/webp", "image/jpeg"], "perTarget": 10, "transport": "put" },
         "audio":    { "enabled": false, "maxBytes": 15000000,  "maxPickedBytes": null, "maxDurationSeconds": 600, "mimeTypes": ["audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg"], "perTarget": 5, "transport": "tus" },
-        "video":    { "enabled": false, "maxBytes": 300000000, "maxPickedBytes": null, "maxDurationSeconds": 300, "mimeTypes": ["video/mp4", "video/webm"], "perTarget": 2, "transport": "tus" },
+        "video":    { "enabled": false, "maxBytes": 100000000, "maxPickedBytes": null, "maxDurationSeconds": 300, "mimeTypes": ["video/mp4", "video/webm"], "perTarget": 2, "transport": "tus" },
         "document": { "enabled": false, "maxBytes": 10000000,  "maxPickedBytes": null, "maxDurationSeconds": null, "mimeTypes": ["application/pdf"], "perTarget": 3, "transport": "tus" }
       },
       "message": {
         "image":    { "enabled": false, "maxBytes": 2000000,   "maxPickedBytes": 20000000, "maxDurationSeconds": null, "mimeTypes": ["image/webp", "image/jpeg"], "perTarget": 5, "transport": "put" },
         "audio":    { "enabled": false, "maxBytes": 15000000,  "maxPickedBytes": null, "maxDurationSeconds": 600, "mimeTypes": ["audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg"], "perTarget": 5, "transport": "tus" },
-        "video":    { "enabled": false, "maxBytes": 100000000, "maxPickedBytes": null, "maxDurationSeconds": 180, "mimeTypes": ["video/mp4", "video/webm"], "perTarget": 5, "transport": "tus" },
+        "video":    { "enabled": false, "maxBytes": 50000000,  "maxPickedBytes": null, "maxDurationSeconds": 180, "mimeTypes": ["video/mp4", "video/webm"], "perTarget": 5, "transport": "tus" },
         "document": { "enabled": false, "maxBytes": 10000000,  "maxPickedBytes": null, "maxDurationSeconds": null, "mimeTypes": ["application/pdf"], "perTarget": 5, "transport": "tus" }
       }
     },
