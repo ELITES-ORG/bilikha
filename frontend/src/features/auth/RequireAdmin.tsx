@@ -4,7 +4,7 @@ import { RouteFallback } from '@/components/RouteFallback';
 import { useCurrentUser } from './api';
 
 export function RequireAdmin({ children }: { children: ReactNode }) {
-  const { data: user, isPending, isFetchedAfterMount } = useCurrentUser();
+  const { data: user, isPending, isPlaceholderData } = useCurrentUser();
 
   /**
    * Deliberately stricter than `RequireAuth`.
@@ -16,11 +16,13 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
    * holds the phone, and rendering the moderation shell on the strength of it
    * would show the shape of the admin tools to somebody who cannot use them.
    *
-   * So this one waits for the answer from the server, every time. Admins are a
+   * So this one waits for an answer that came from the server, never the hint.
+   * One already received in this visit counts: no new request is sent while it
+   * is fresh, so waiting for another one never ended (#154). Admins are a
    * handful of people who visit rarely; a second of waiting costs them nothing.
    * The wait is a plain page, not the admin skeleton, for the same reason.
    */
-  if (isPending || !isFetchedAfterMount) {
+  if (isPending || isPlaceholderData) {
     return <RouteFallback generic slowAfterMs={8000} />;
   }
 

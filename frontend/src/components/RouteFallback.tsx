@@ -13,9 +13,9 @@
  * that must not show the shape of what is behind it (`RequireAdmin`).
  *
  * `slowAfterMs` adds one line once the wait stops looking like loading and
- * starts looking like breakage. The API sleeps on its free tier and can take
- * most of a minute to wake (plan 0002 phase 6), and half a minute of a still
- * skeleton is indistinguishable from a dead app.
+ * starts looking like breakage: on a slow connection, half a minute of a still
+ * skeleton is indistinguishable from a dead app. It is a timer, not a check, so
+ * it never says the server is at fault (#154).
  *
  * While the app is opening, none of this shows: the opening curtain is up
  * (`page-transition/boot.ts`), every fallback on screen holds it, and it lifts
@@ -77,7 +77,7 @@ export function RouteFallback({
         notice={
           slow && (
             <p className="mx-auto max-w-xs px-6 pt-6 text-center text-sm text-ink-subtle">
-              Still loading. The server may be waking up — this can take a minute.
+              Still loading. Your connection may be slow. If nothing changes, refresh the page.
             </p>
           )
         }

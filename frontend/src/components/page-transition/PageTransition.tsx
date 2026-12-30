@@ -389,7 +389,7 @@ export function BootCurtain() {
           </p>
           {slow && (
             <p className="max-w-xs text-center text-sm text-on-primary-muted">
-              Still loading. The server may be waking up — this can take a minute.
+              Still loading. Your connection may be slow. If nothing changes, refresh the page.
             </p>
           )}
           <span className="sr-only">Loading Bilikha</span>
