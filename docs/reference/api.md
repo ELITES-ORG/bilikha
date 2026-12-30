@@ -110,8 +110,8 @@ Served in one round trip rather than as nested lookups.
           "id": "a229b84c-…",
           "domainId": "c36524bd-…",
           "slug": "music-composers",
-          "name": "Music Composers",
-          "singularName": "Music Composer",
+          "name": "Composers and Songwriters",
+          "singularName": "Composer or Songwriter",
           "displayOrder": 1,
           "createdAt": "…",
           "updatedAt": "…"
@@ -122,9 +122,10 @@ Served in one round trip rather than as nested lookups.
 }
 ```
 
-Currently returns 9 domains and 81 sub-domains.
+Currently returns 9 domains and 91 sub-domains
+([ADR 0064](../decisions/0064-a-craft-names-what-a-person-does.md)).
 
-`name` is the official RA 11904 plural, used wherever the category itself is
+`name` is the plural, used wherever the category itself is
 meant — filters, pickers, domain listings. `singularName` is the curated label
 for **one** offer, posting or creative ("Mobile App Developer"), issue #17.
 Every sub-domain object in the API — here, and nested in offers, postings,

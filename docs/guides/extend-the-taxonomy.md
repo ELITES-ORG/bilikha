@@ -1,7 +1,9 @@
 # Extend the taxonomy
 
-The nine creative domains and their 81 sub-domains are **reference data**, not
-user-generated content. They follow the RA 11904 domain set.
+The nine creative domains and their 91 sub-domains (crafts) are **reference
+data**, not user-generated content. The domains are the RA 11904 set and are not
+ours to change. The crafts are ours
+([ADR 0064](../decisions/0064-a-craft-names-what-a-person-does.md)).
 
 **Source of truth: the database.** An administrator edits the taxonomy at
 `/admin/taxonomy`, and those edits survive every deploy
@@ -46,6 +48,10 @@ already been seeded — including your own.
 here, and is permanent from that moment: kebab-case, spelled out, no
 abbreviations.
 
+**A craft names what a person does**: "Video Editors", not "Post-production
+Studios", "Film Festivals" or "Multimedia Services". A company, a place or an
+event is not a craft; a team picks the crafts its people do.
+
 **Before adding one, check it is genuinely missing rather than badly named.**
 The most common real problem is not an absent category but a category people
 cannot find. That is an alias problem, not a taxonomy problem.
@@ -54,8 +60,8 @@ Every sub-domain also has a **singular label**, used wherever one offer,
 posting or creative is labelled — "Mobile App Developer" for "Mobile App
 Developers" (issue #17). The plural `name` stays on filters, pickers and domain
 listings. The singular label is required in the create form. It is written by a
-person, not derived, because the 81 names include organisations, things and
-compounds that no rule turns singular: "Dancers and Dance Troupes" becomes
+person, not derived, because some names are compounds that no
+rule turns singular: "Dancers and Dance Troupes" becomes
 "Dancer or Dance Troupe".
 
 Add it to `taxonomy-data.ts` as well **only** if a brand-new environment should
@@ -136,8 +142,8 @@ nothing, with counts and nothing about who searched. A word that keeps coming
 back is a missing alias — and, rarely, the honest evidence that the taxonomy
 itself is missing something.
 
-An alias is not a sub-domain. Adding `videographer` as an alias of *Filmmakers*
-is right; adding it as a 10th sub-domain of Audiovisual Media is wrong and
+An alias is not a sub-domain. Adding `cameraman` as an alias of *Videographers*
+is right; adding it as another sub-domain of Audiovisual Media is wrong and
 fragments the directory.
 
 ## Municipalities

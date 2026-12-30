@@ -12,7 +12,7 @@ Read this before making a structural change.
 ## 1. The market is thin, and that is permanent
 
 Some sub-domains will have zero registrants for a long time — Archeologists,
-Circus Performers, Virtual Reality Creators, Digital Streaming Platforms.
+Art Restorers, AR and VR Creators, Spoken Word Poets.
 
 **Consequences:**
 

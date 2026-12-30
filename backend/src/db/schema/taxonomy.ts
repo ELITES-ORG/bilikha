@@ -15,8 +15,8 @@ import { relations, sql } from 'drizzle-orm';
 import { users } from './users.js';
 
 /**
- * The nine domains and their sub-domains come from the RA 11904 (Philippine
- * Creative Industries Development Act) domain set. They arrive from
+ * The nine domains come from RA 11904 (Philippine Creative Industries
+ * Development Act); the crafts under them are ours (ADR 0064). Both arrive from
  * `seed/taxonomy-data.ts` when an environment is first set up, but **the
  * database is the source of truth from then on** — an administrator edits
  * labels in the admin area and the seed never overwrites them (ADR 0049).
@@ -63,7 +63,7 @@ export const creativeSubdomains = pgTable(
     slug: text('slug').notNull(),
     name: text('name').notNull(),
     // Singular label for one offer, posting or creative ("Mobile App Developer"
-    // for "Mobile App Developers"); `name` stays the official RA 11904 plural.
+    // for "Mobile App Developers"); `name` stays the plural.
     // Issue #17. Filled for existing rows by the backfill migration.
     singularName: text('singular_name').notNull(),
     displayOrder: integer('display_order').notNull(),

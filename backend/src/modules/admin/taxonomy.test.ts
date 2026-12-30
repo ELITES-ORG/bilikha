@@ -39,7 +39,7 @@ import {
  * Reference tables are never truncated between tests (`src/test/setup.ts`),
  * because everything else has a foreign key into them. So every case here
  * works on its own `zz-test-` items and removes them afterwards rather than
- * touching a seeded domain — a leaked row would change the 9/81 counts that
+ * touching a seeded domain — a leaked row would change the 9/91 counts that
  * other suites and the seed test rely on.
  */
 const TEST_PREFIX = 'zz-test-';
